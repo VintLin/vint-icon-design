@@ -24,10 +24,10 @@ All three `1024×1024` transparent RGBA PNGs below are rendered directly by `scr
   &nbsp;&nbsp;
   <a href="./examples/soft-acrylic.icon.json"><img src="./examples/soft-acrylic.png" width="30%" alt="Borderless translucent acrylic tile on a white Apple squircle with a dedicated LAYER_BLUR ambient halo and specular glint"></a>
   &nbsp;&nbsp;
-  <a href="./examples/ceramic-monolith.icon.json"><img src="./examples/ceramic-monolith.png" width="30%" alt="Warm ceramic Apple squircle with feathered inner bevel and zero-shadow pure geometric negative-space mark"></a>
+  <a href="./examples/layered-glass.icon.json"><img src="./examples/layered-glass.png" width="30%" alt="Cobalt-indigo satin Apple squircle with two overlapping sheets—a solid white back sheet refracted through a real BACKGROUND_BLUR frosted glass front sheet"></a>
 </p>
 
-Layer specs: [`examples/obsidian-mark.icon.json`](./examples/obsidian-mark.icon.json) · [`examples/soft-acrylic.icon.json`](./examples/soft-acrylic.icon.json) · [`examples/ceramic-monolith.icon.json`](./examples/ceramic-monolith.icon.json) · Custom `24×24` UI icon: [`examples/ui-layers.svg`](./examples/ui-layers.svg).
+Layer specs: [`examples/obsidian-mark.icon.json`](./examples/obsidian-mark.icon.json) · [`examples/soft-acrylic.icon.json`](./examples/soft-acrylic.icon.json) · [`examples/layered-glass.icon.json`](./examples/layered-glass.icon.json) · Custom `24×24` UI icon: [`examples/ui-layers.svg`](./examples/ui-layers.svg).
 
 ## Features
 
@@ -78,7 +78,7 @@ node scripts/render-icon.mjs examples/obsidian-mark.icon.json --out ./dist/icon-
 node scripts/verify-icon.mjs --strict examples/
 
 # 3. Generate Light / Dark / Magenta + 16px QA contact sheet
-node scripts/qa-sheet.mjs examples/obsidian-mark.png examples/soft-acrylic.png examples/ceramic-monolith.png --out ./dist/qa-sheet.png
+node scripts/qa-sheet.mjs examples/obsidian-mark.png examples/soft-acrylic.png examples/layered-glass.png --out ./dist/qa-sheet.png
 
 # 4. Export Tauri or Web platform bundle from the rendered PNG
 node scripts/export-icons.mjs examples/obsidian-mark.png --preset tauri --out ./dist/tauri-icons

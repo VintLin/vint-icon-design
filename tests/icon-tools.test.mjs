@@ -50,7 +50,7 @@ test("compileIconHtml faithfully compiles Figma fills[], strokes[], INNER_SHADOW
 });
 
 test("verifyIconSpec validates Figma v2 specs and flags invalid types, heavy noise, or leaked paths", () => {
-  for (const file of ["obsidian-mark.icon.json", "soft-acrylic.icon.json", "ceramic-monolith.icon.json"]) {
+  for (const file of ["obsidian-mark.icon.json", "soft-acrylic.icon.json", "layered-glass.icon.json"]) {
     const raw = fs.readFileSync(path.join(REPO_ROOT, "examples", file), "utf8");
     assert.deepEqual(verifyIconSpec(raw, { fileName: file }).issues, []);
   }
@@ -82,7 +82,7 @@ test("verifyIconSvg validates UI SVGs and blocks security or bounds violations",
 });
 
 test("verifyIconPng checks all rendered 1024x1024 RGBA masters", () => {
-  for (const name of ["obsidian-mark.png", "soft-acrylic.png", "ceramic-monolith.png"]) {
+  for (const name of ["obsidian-mark.png", "soft-acrylic.png", "layered-glass.png"]) {
     const buf = fs.readFileSync(path.join(REPO_ROOT, "examples", name));
     const res = verifyIconPng(buf, { fileName: name });
     assert.deepEqual(res.issues, []);

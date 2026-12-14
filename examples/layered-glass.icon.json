@@ -1,0 +1,140 @@
+{
+  "schemaVersion": "2.0",
+  "kind": "app-icon",
+  "name": "layered-glass",
+  "canvas": 1024,
+  "description": "Deep cobalt-indigo satin Apple squircle with 360-degree Fresnel chamfer and two overlapping cards—a solid white back sheet refracted through a real BACKGROUND_BLUR frosted glass front sheet.",
+  "mask": {
+    "shape": "apple-squircle",
+    "inset": 0
+  },
+  "children": [
+    {
+      "id": "indigo-surface",
+      "name": "Cobalt-Indigo Satin Surface",
+      "type": "squircle",
+      "x": 0,
+      "y": 0,
+      "width": 1024,
+      "height": 1024,
+      "fills": [
+        {
+          "type": "GRADIENT_LINEAR",
+          "angle": 205,
+          "stops": [
+            { "offset": 0, "color": "#4F74F9" },
+            { "offset": 0.48, "color": "#284AC7" },
+            { "offset": 1, "color": "#112266" }
+          ]
+        }
+      ],
+      "strokes": [],
+      "effects": [
+        {
+          "type": "NOISE",
+          "frequency": 0.78,
+          "octaves": 3,
+          "contrast": 2.0,
+          "opacity": 0.08,
+          "blendMode": "overlay"
+        },
+        {
+          "type": "INNER_SHADOW",
+          "x": 0,
+          "y": 0,
+          "blur": 26,
+          "spread": 3,
+          "color": "rgba(255, 255, 255, 0.40)"
+        },
+        {
+          "type": "INNER_SHADOW",
+          "x": 0,
+          "y": 4,
+          "blur": 12,
+          "spread": 1,
+          "color": "rgba(255, 255, 255, 0.46)"
+        }
+      ]
+    },
+    {
+      "id": "back-sheet",
+      "name": "Back White Sheet",
+      "type": "rect",
+      "x": 236,
+      "y": 238,
+      "width": 416,
+      "height": 476,
+      "cornerRadius": 76,
+      "rotation": -8,
+      "fills": [
+        {
+          "type": "GRADIENT_LINEAR",
+          "angle": 165,
+          "stops": [
+            { "offset": 0, "color": "#FFFFFF" },
+            { "offset": 1, "color": "#E6EEFF" }
+          ]
+        }
+      ],
+      "strokes": [],
+      "effects": [
+        {
+          "type": "DROP_SHADOW",
+          "x": 0,
+          "y": 16,
+          "blur": 28,
+          "color": "rgba(10, 22, 74, 0.36)"
+        }
+      ]
+    },
+    {
+      "id": "front-glass-sheet",
+      "name": "Front Frosted Glass Sheet",
+      "type": "rect",
+      "x": 366,
+      "y": 310,
+      "width": 424,
+      "height": 476,
+      "cornerRadius": 76,
+      "rotation": 6,
+      "fills": [
+        {
+          "type": "GRADIENT_LINEAR",
+          "angle": 145,
+          "stops": [
+            { "offset": 0, "color": "rgba(255, 255, 255, 0.46)" },
+            { "offset": 1, "color": "rgba(255, 255, 255, 0.18)" }
+          ]
+        }
+      ],
+      "strokes": [
+        {
+          "color": "rgba(255, 255, 255, 0.68)",
+          "width": 2.5,
+          "align": "inside"
+        }
+      ],
+      "effects": [
+        {
+          "type": "BACKGROUND_BLUR",
+          "radius": 38,
+          "saturate": 150
+        },
+        {
+          "type": "INNER_SHADOW",
+          "x": 0,
+          "y": 4,
+          "blur": 14,
+          "color": "rgba(255, 255, 255, 0.45)"
+        },
+        {
+          "type": "DROP_SHADOW",
+          "x": 0,
+          "y": 20,
+          "blur": 34,
+          "color": "rgba(10, 22, 74, 0.34)"
+        }
+      ]
+    }
+  ]
+}

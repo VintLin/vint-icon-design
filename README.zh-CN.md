@@ -24,10 +24,10 @@
   &nbsp;&nbsp;
   <a href="./examples/soft-acrylic.icon.json"><img src="./examples/soft-acrylic.png" width="30%" alt="无硬边半透明亚克力卡片：纯白 Apple 超椭圆底板 + 独立 LAYER_BLUR 漫射光晕 + 左上高光点"></a>
   &nbsp;&nbsp;
-  <a href="./examples/ceramic-monolith.icon.json"><img src="./examples/ceramic-monolith.png" width="30%" alt="暖瓷质感纯几何图标：柔化内阴影倒角 + 零投影高反差负空间几何形"></a>
+  <a href="./examples/layered-glass.icon.json"><img src="./examples/layered-glass.png" width="30%" alt="深钴蓝丝缎 Apple 超椭圆底板 + 叠层卡片：后层纯白卡片透过前层真实 BACKGROUND_BLUR 毛玻璃自然折射"></a>
 </p>
 
-对应图层配置文件：[`examples/obsidian-mark.icon.json`](./examples/obsidian-mark.icon.json) · [`examples/soft-acrylic.icon.json`](./examples/soft-acrylic.icon.json) · [`examples/ceramic-monolith.icon.json`](./examples/ceramic-monolith.icon.json) · 自定义 `24×24` UI 图标：[`examples/ui-layers.svg`](./examples/ui-layers.svg)。
+对应图层配置文件：[`examples/obsidian-mark.icon.json`](./examples/obsidian-mark.icon.json) · [`examples/soft-acrylic.icon.json`](./examples/soft-acrylic.icon.json) · [`examples/layered-glass.icon.json`](./examples/layered-glass.icon.json) · 自定义 `24×24` UI 图标：[`examples/ui-layers.svg`](./examples/ui-layers.svg)。
 
 ## 核心功能
 
@@ -78,7 +78,7 @@ node scripts/render-icon.mjs examples/obsidian-mark.icon.json --out ./dist/icon-
 node scripts/verify-icon.mjs --strict examples/
 
 # 3. 生成白底 / 黑底 / 洋红透明检测底 + 16px 质检拼图
-node scripts/qa-sheet.mjs examples/obsidian-mark.png examples/soft-acrylic.png examples/ceramic-monolith.png --out ./dist/qa-sheet.png
+node scripts/qa-sheet.mjs examples/obsidian-mark.png examples/soft-acrylic.png examples/layered-glass.png --out ./dist/qa-sheet.png
 
 # 4. 从渲染好的 PNG 母版一键导出 Tauri 或 Web 全套图标
 node scripts/export-icons.mjs examples/obsidian-mark.png --preset tauri --out ./dist/tauri-icons
