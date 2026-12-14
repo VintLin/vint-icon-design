@@ -1,0 +1,260 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 440" width="960" height="440" role="img" aria-labelledby="ui-set-title ui-set-desc">
+  <title id="ui-set-title">vint-icon Functional UI Icon Set</title>
+  <desc id="ui-set-desc">Twelve monochrome 24x24 optical-keyline UI icons with 1.75px round-cap strokes paired with four semantic duotone file badges.</desc>
+  <defs>
+    <pattern id="dot-grid" width="20" height="20" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r="0.85" fill="var(--grid-dot)" />
+    </pattern>
+    <filter id="tactile-shadow" x="-6%" y="-6%" width="112%" height="118%">
+      <feDropShadow dx="0" dy="1" stdDeviation="2" flood-color="#09090B" flood-opacity="0.05" />
+    </filter>
+  </defs>
+  <style>
+    :root {
+      --canvas: #FFFFFF; --canvas-border: rgba(9, 9, 11, 0.09);
+      --surface: #FFFFFF; --surface-subtle: #F4F4F2; --surface-muted: #ECECE8;
+      --grid-dot: rgba(24, 24, 27, 0.075);
+      --ink: #09090B; --body: #5C5C66; --muted: #71717A; --subtle: #A1A1AA;
+      --border: rgba(9, 9, 11, 0.09); --border-strong: rgba(9, 9, 11, 0.17);
+      --keyline: rgba(9, 9, 11, 0.08);
+      --blue-fill: #EFF6FF; --blue-stroke: #60A5FA; --blue-solid: #2563EB; --blue-text: #1D4ED8;
+      --amber-fill: #FFFBEB; --amber-stroke: #F59E0B; --amber-solid: #D97706; --amber-text: #B45309;
+      --emerald-fill: #ECFDF5; --emerald-stroke: #34D399; --emerald-solid: #059669; --emerald-text: #047857;
+      --rose-fill: #FFF1F2; --rose-stroke: #FB7185; --rose-solid: #E11D48; --rose-text: #BE123C;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --canvas: #050505; --canvas-border: rgba(255, 255, 255, 0.09);
+        --surface: #111113; --surface-subtle: #18181B; --surface-muted: #232329;
+        --grid-dot: rgba(255, 255, 255, 0.08);
+        --ink: #F4F4F5; --body: #A1A1AA; --muted: #71717A; --subtle: #52525B;
+        --border: rgba(255, 255, 255, 0.09); --border-strong: rgba(255, 255, 255, 0.18);
+        --keyline: rgba(255, 255, 255, 0.08);
+        --blue-fill: rgba(96, 165, 250, 0.16); --blue-stroke: #60A5FA; --blue-solid: #3B82F6; --blue-text: #93C5FD;
+        --amber-fill: rgba(251, 146, 60, 0.16); --amber-stroke: #FB923C; --amber-solid: #F97316; --amber-text: #FDBA74;
+        --emerald-fill: rgba(52, 211, 153, 0.15); --emerald-stroke: #34D399; --emerald-solid: #10B981; --emerald-text: #6EE7B7;
+        --rose-fill: rgba(251, 113, 133, 0.16); --rose-stroke: #FB7185; --rose-solid: #F43F5E; --rose-text: #FDA4AF;
+      }
+    }
+    svg[data-theme="dark"] {
+      --canvas: #050505; --canvas-border: rgba(255, 255, 255, 0.09);
+      --surface: #111113; --surface-subtle: #18181B; --surface-muted: #232329;
+      --grid-dot: rgba(255, 255, 255, 0.08);
+      --ink: #F4F4F5; --body: #A1A1AA; --muted: #71717A; --subtle: #52525B;
+      --border: rgba(255, 255, 255, 0.09); --border-strong: rgba(255, 255, 255, 0.18);
+      --keyline: rgba(255, 255, 255, 0.08);
+      --blue-fill: rgba(96, 165, 250, 0.16); --blue-stroke: #60A5FA; --blue-solid: #3B82F6; --blue-text: #93C5FD;
+      --amber-fill: rgba(251, 146, 60, 0.16); --amber-stroke: #FB923C; --amber-solid: #F97316; --amber-text: #FDBA74;
+      --emerald-fill: rgba(52, 211, 153, 0.15); --emerald-stroke: #34D399; --emerald-solid: #10B981; --emerald-text: #6EE7B7;
+      --rose-fill: rgba(251, 113, 133, 0.16); --rose-stroke: #FB7185; --rose-solid: #F43F5E; --rose-text: #FDA4AF;
+    }
+    svg, text { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; font-synthesis: none; }
+    text { font-family: "Inter Variable", Inter, -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; font-weight: 400; }
+    .t-title { font-size: 17px; font-weight: 500; letter-spacing: -0.01em; fill: var(--ink); }
+    .t-heading { font-size: 14px; font-weight: 500; letter-spacing: -0.01em; fill: var(--ink); }
+    .t-sub { font-size: 12.5px; font-weight: 400; fill: var(--muted); }
+    .t-mono { font-family: "DM Mono", ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace; font-size: 12px; font-weight: 400; letter-spacing: 0.02em; fill: var(--muted); }
+    .t-mono-tag { font-family: "DM Mono", ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace; font-size: 11px; font-weight: 400; letter-spacing: 0.02em; fill: var(--muted); }
+    .card { fill: var(--surface); stroke: var(--border-strong); stroke-width: 1; filter: url(#tactile-shadow); }
+    .tile { fill: var(--surface-subtle); stroke: var(--border); stroke-width: 1; }
+    .ui-glyph { fill: none; stroke: var(--ink); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+    .ui-key { fill: none; stroke: var(--keyline); stroke-width: 0.75; stroke-dasharray: 2 2; }
+  </style>
+
+  <rect x="0.5" y="0.5" width="959" height="439" rx="14" fill="var(--canvas)" stroke="var(--canvas-border)" stroke-width="1" />
+  <rect x="1" y="1" width="958" height="438" rx="13.5" fill="url(#dot-grid)" />
+
+  <!-- Editorial Header -->
+  <text x="36" y="38" class="t-mono">TRACK A · FUNCTIONAL UI ICONS (24×24 · 1.75PX ROUND)</text>
+  <text x="36" y="64" class="t-title">Optical Keyline Stroke Set &amp; Semantic File Badges</text>
+  <text x="36" y="84" class="t-sub">Pixel-snapped currentColor stroke icons on a 20×20 live area, paired with adaptive duotone file-type badges.</text>
+
+  <!-- Left Panel: 12 Monochrome UI Icons (4 cols x 3 rows) -->
+  <g transform="translate(36, 108)">
+    <rect x="0" y="0" width="604" height="300" rx="14" class="card" />
+    <text x="20" y="28" class="t-heading">Monochrome Stroke (currentColor)</text>
+    <text x="584" y="28" text-anchor="end" class="t-mono-tag">24×24 · PAD 2PX</text>
+
+    <!-- Row 1 -->
+    <!-- 1. layers -->
+    <g transform="translate(20, 44)">
+      <rect x="0" y="0" width="132" height="72" rx="10" class="tile" />
+      <rect x="52" y="10" width="28" height="28" rx="3" class="ui-key" />
+      <g transform="translate(50, 8) scale(1.333)" class="ui-glyph">
+        <path d="M12 3.5L3.5 8 12 12.5 20.5 8 12 3.5z" />
+        <path d="M3.5 12.5L12 17l8.5-4.5" />
+        <path d="M3.5 16.5L12 21l8.5-4.5" />
+      </g>
+      <text x="66" y="58" text-anchor="middle" class="t-mono-tag">layers</text>
+    </g>
+    <!-- 2. inbox -->
+    <g transform="translate(164, 44)">
+      <rect x="0" y="0" width="132" height="72" rx="10" class="tile" />
+      <rect x="52" y="10" width="28" height="28" rx="3" class="ui-key" />
+      <g transform="translate(50, 8) scale(1.333)" class="ui-glyph">
+        <path d="M4 13l1.8-6.5A2 2 0 0 1 7.7 5h8.6a2 2 0 0 1 1.9 1.5L20 13" />
+        <path d="M4 13h4.5l1.5 2.5h4l1.5-2.5H20v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-4z" />
+      </g>
+      <text x="66" y="58" text-anchor="middle" class="t-mono-tag">inbox</text>
+    </g>
+    <!-- 3. terminal -->
+    <g transform="translate(308, 44)">
+      <rect x="0" y="0" width="132" height="72" rx="10" class="tile" />
+      <rect x="52" y="10" width="28" height="28" rx="3" class="ui-key" />
+      <g transform="translate(50, 8) scale(1.333)" class="ui-glyph">
+        <rect x="3.5" y="4.5" width="17" height="15" rx="2" />
+        <path d="M7.5 10l3 2.5-3 2.5" />
+        <path d="M12.5 15h3.5" />
+      </g>
+      <text x="66" y="58" text-anchor="middle" class="t-mono-tag">terminal</text>
+    </g>
+    <!-- 4. search -->
+    <g transform="translate(452, 44)">
+      <rect x="0" y="0" width="132" height="72" rx="10" class="tile" />
+      <rect x="52" y="10" width="28" height="28" rx="3" class="ui-key" />
+      <g transform="translate(50, 8) scale(1.333)" class="ui-glyph">
+        <circle cx="11" cy="11" r="6.5" />
+        <path d="M16 16l4 4" />
+      </g>
+      <text x="66" y="58" text-anchor="middle" class="t-mono-tag">search</text>
+    </g>
+
+    <!-- Row 2 -->
+    <!-- 5. sliders -->
+    <g transform="translate(20, 126)">
+      <rect x="0" y="0" width="132" height="72" rx="10" class="tile" />
+      <rect x="52" y="10" width="28" height="28" rx="3" class="ui-key" />
+      <g transform="translate(50, 8) scale(1.333)" class="ui-glyph">
+        <path d="M4 7h4M12 7h8M4 12h10M18 12h2M4 17h6M14 17h6" />
+        <circle cx="10" cy="7" r="2" />
+        <circle cx="16" cy="12" r="2" />
+        <circle cx="12" cy="17" r="2" />
+      </g>
+      <text x="66" y="58" text-anchor="middle" class="t-mono-tag">sliders</text>
+    </g>
+    <!-- 6. command -->
+    <g transform="translate(164, 126)">
+      <rect x="0" y="0" width="132" height="72" rx="10" class="tile" />
+      <rect x="52" y="10" width="28" height="28" rx="3" class="ui-key" />
+      <g transform="translate(50, 8) scale(1.333)" class="ui-glyph">
+        <path d="M15 6v12a2.5 2.5 0 1 0 2.5-2.5H6.5a2.5 2.5 0 1 0 2.5 2.5V6a2.5 2.5 0 1 0-2.5 2.5h11A2.5 2.5 0 1 0 15 6z" />
+      </g>
+      <text x="66" y="58" text-anchor="middle" class="t-mono-tag">command</text>
+    </g>
+    <!-- 7. shield -->
+    <g transform="translate(308, 126)">
+      <rect x="0" y="0" width="132" height="72" rx="10" class="tile" />
+      <rect x="52" y="10" width="28" height="28" rx="3" class="ui-key" />
+      <g transform="translate(50, 8) scale(1.333)" class="ui-glyph">
+        <path d="M12 3.5l7 2.8v5.2c0 4.2-2.9 7.8-7 9-4.1-1.2-7-4.8-7-9V6.3l7-2.8z" />
+        <path d="M9.2 12.2l1.8 1.8 3.8-4" />
+      </g>
+      <text x="66" y="58" text-anchor="middle" class="t-mono-tag">shield-ok</text>
+    </g>
+    <!-- 8. branch -->
+    <g transform="translate(452, 126)">
+      <rect x="0" y="0" width="132" height="72" rx="10" class="tile" />
+      <rect x="52" y="10" width="28" height="28" rx="3" class="ui-key" />
+      <g transform="translate(50, 8) scale(1.333)" class="ui-glyph">
+        <circle cx="7" cy="6" r="2.2" />
+        <circle cx="17" cy="6" r="2.2" />
+        <circle cx="7" cy="18" r="2.2" />
+        <path d="M7 8.2v7.6" />
+        <path d="M17 8.2v1.3a3.5 3.5 0 0 1-3.5 3.5H7" />
+      </g>
+      <text x="66" y="58" text-anchor="middle" class="t-mono-tag">git-branch</text>
+    </g>
+
+    <!-- Row 3 -->
+    <!-- 9. clock -->
+    <g transform="translate(20, 208)">
+      <rect x="0" y="0" width="132" height="72" rx="10" class="tile" />
+      <rect x="52" y="10" width="28" height="28" rx="3" class="ui-key" />
+      <g transform="translate(50, 8) scale(1.333)" class="ui-glyph">
+        <circle cx="12" cy="12" r="8.5" />
+        <path d="M12 7.5V12l3 2" />
+      </g>
+      <text x="66" y="58" text-anchor="middle" class="t-mono-tag">timer</text>
+    </g>
+    <!-- 10. bookmark -->
+    <g transform="translate(164, 208)">
+      <rect x="0" y="0" width="132" height="72" rx="10" class="tile" />
+      <rect x="52" y="10" width="28" height="28" rx="3" class="ui-key" />
+      <g transform="translate(50, 8) scale(1.333)" class="ui-glyph">
+        <path d="M6.5 4.5h11a1.5 1.5 0 0 1 1.5 1.5v14.5l-7-4-7 4V6a1.5 1.5 0 0 1 1.5-1.5z" />
+      </g>
+      <text x="66" y="58" text-anchor="middle" class="t-mono-tag">bookmark</text>
+    </g>
+    <!-- 11. audio -->
+    <g transform="translate(308, 208)">
+      <rect x="0" y="0" width="132" height="72" rx="10" class="tile" />
+      <rect x="52" y="10" width="28" height="28" rx="3" class="ui-key" />
+      <g transform="translate(50, 8) scale(1.333)" class="ui-glyph">
+        <path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 10v4" />
+      </g>
+      <text x="66" y="58" text-anchor="middle" class="t-mono-tag">waveform</text>
+    </g>
+    <!-- 12. export -->
+    <g transform="translate(452, 208)">
+      <rect x="0" y="0" width="132" height="72" rx="10" class="tile" />
+      <rect x="52" y="10" width="28" height="28" rx="3" class="ui-key" />
+      <g transform="translate(50, 8) scale(1.333)" class="ui-glyph">
+        <path d="M12 4v10" />
+        <path d="M8.5 7.5L12 4l3.5 3.5" />
+        <path d="M4.5 14v4a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-4" />
+      </g>
+      <text x="66" y="58" text-anchor="middle" class="t-mono-tag">export</text>
+    </g>
+  </g>
+
+  <!-- Right Panel: 4 Semantic File & Entity Badges -->
+  <g transform="translate(658, 108)">
+    <rect x="0" y="0" width="266" height="300" rx="14" class="card" />
+    <text x="20" y="28" class="t-heading">Semantic Badges</text>
+    <text x="246" y="28" text-anchor="end" class="t-mono-tag">DUOTONE</text>
+
+    <!-- Badge 1: Folder (Amber) -->
+    <g transform="translate(20, 46)">
+      <rect x="0" y="0" width="226" height="52" rx="10" fill="var(--amber-fill)" stroke="none" />
+      <g transform="translate(14, 10) scale(1.333)">
+        <path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.2l1.8 2h9A1.5 1.5 0 0 1 21 8.5v9A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5v-11z" fill="var(--amber-solid)" fill-opacity="0.22" stroke="var(--amber-text)" stroke-width="1.6" stroke-linejoin="round" />
+      </g>
+      <text x="62" y="24" class="t-heading">folder.svg</text>
+      <text x="62" y="40" class="t-mono-tag">amber · directory</text>
+    </g>
+
+    <!-- Badge 2: File Code (Blue) -->
+    <g transform="translate(20, 108)">
+      <rect x="0" y="0" width="226" height="52" rx="10" fill="var(--blue-fill)" stroke="none" />
+      <g transform="translate(14, 10) scale(1.333)">
+        <path d="M6 3.5h8l4 4v13H6v-17z" fill="var(--blue-solid)" fill-opacity="0.20" stroke="var(--blue-text)" stroke-width="1.6" stroke-linejoin="round" />
+        <path d="M10 12.5L8.2 14.3 10 16M14 12.5l1.8 1.8L14 16" fill="none" stroke="var(--blue-text)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+      </g>
+      <text x="62" y="24" class="t-heading">file-code.svg</text>
+      <text x="62" y="40" class="t-mono-tag">blue · source code</text>
+    </g>
+
+    <!-- Badge 3: File PDF (Rose) -->
+    <g transform="translate(20, 170)">
+      <rect x="0" y="0" width="226" height="52" rx="10" fill="var(--rose-fill)" stroke="none" />
+      <g transform="translate(14, 10) scale(1.333)">
+        <path d="M6 3.5h8l4 4v13H6v-17z" fill="var(--rose-solid)" fill-opacity="0.20" stroke="var(--rose-text)" stroke-width="1.6" stroke-linejoin="round" />
+        <path d="M9 12.5h6M9 16h4" fill="none" stroke="var(--rose-text)" stroke-width="1.6" stroke-linecap="round" />
+      </g>
+      <text x="62" y="24" class="t-heading">file-pdf.svg</text>
+      <text x="62" y="40" class="t-mono-tag">rose · document</text>
+    </g>
+
+    <!-- Badge 4: File Image (Emerald) -->
+    <g transform="translate(20, 232)">
+      <rect x="0" y="0" width="226" height="52" rx="10" fill="var(--emerald-fill)" stroke="none" />
+      <g transform="translate(14, 10) scale(1.333)">
+        <path d="M6 4.5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2z" fill="var(--emerald-solid)" fill-opacity="0.20" stroke="var(--emerald-text)" stroke-width="1.6" stroke-linejoin="round" />
+        <path d="M4.5 16l4.2-4.2 3.3 3.3 2.5-2.5 5 4.4" fill="none" stroke="var(--emerald-text)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+        <circle cx="15" cy="9" r="1.2" fill="var(--emerald-text)" />
+      </g>
+      <text x="62" y="24" class="t-heading">file-image.svg</text>
+      <text x="62" y="40" class="t-mono-tag">emerald · media</text>
+    </g>
+  </g>
+</svg>
