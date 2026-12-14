@@ -133,16 +133,14 @@
     </g>
   </g>
 
-  <!-- Right Panel: Parametric Material & Layer-Tree Visual -->
-  <g transform="translate(488, 28)">
-    <rect x="0" y="0" width="428" height="284" rx="14" class="card" />
-
-    <!-- Left Sub-panel: Layered Glass Apple Squircle Preview -->
-    <g transform="translate(22, 22)">
-      <rect x="0" y="0" width="160" height="214" rx="10" class="card-subtle" />
-      <line x1="80" y1="22" x2="80" y2="162" class="guide" />
-      <line x1="12" y1="92" x2="148" y2="92" class="guide" />
-      <g transform="translate(24, 36)" filter="url(#hero-icon-lift)">
+  <!-- Right Column: Clean Unnested Icon Preview + Parametric Material Stack -->
+  <g transform="translate(496, 48)">
+    <!-- Left: Apple Squircle Spec Card (directly on canvas, zero outer box nesting) -->
+    <g>
+      <rect x="0" y="0" width="176" height="234" rx="14" class="card" />
+      <line x1="88" y1="22" x2="88" y2="168" class="guide" />
+      <line x1="16" y1="100" x2="160" y2="100" class="guide" />
+      <g transform="translate(32, 44)" filter="url(#hero-icon-lift)">
         <g clip-path="url(#hero-apple-squircle)">
           <rect x="0" y="0" width="112" height="112" fill="url(#hero-indigo-base)" />
           <!-- Back crisp white sheet (tilted -8 deg) -->
@@ -153,34 +151,31 @@
           <path d="M 35.4 0.9 L 76.6 0.9 C 90.7 0.9 97.1 3.5 102.8 9.2 C 108.5 14.9 111.1 21.3 111.1 35.4 L 111.1 76.6 C 111.1 90.7 108.5 97.1 102.8 102.8 C 97.1 108.5 90.7 111.1 76.6 111.1 L 35.4 111.1 C 21.3 111.1 14.9 108.5 9.2 102.8 C 3.5 97.1 0.9 90.7 0.9 76.6 L 0.9 35.4 C 0.9 21.3 3.5 14.9 9.2 9.2 C 14.9 3.5 21.3 0.9 35.4 0.9 Z" fill="none" stroke="url(#hero-fresnel-rim)" stroke-width="1.6" />
         </g>
       </g>
-      <text x="80" y="176" text-anchor="middle" class="t-mono-tag">1024×1024 · n≈4.4</text>
-      <text x="80" y="196" text-anchor="middle" class="t-mono-tag">DIAG 78PX (7.6%)</text>
+      <text x="88" y="190" text-anchor="middle" class="t-mono-tag">1024×1024 · n≈4.4</text>
+      <text x="88" y="210" text-anchor="middle" class="t-mono-tag">DIAG 78PX (7.6%)</text>
     </g>
 
-    <!-- Right Sub-panel: Parametric Material Layers -->
-    <g transform="translate(198, 22)">
-      <rect x="0" y="0" width="208" height="36" rx="9" fill="var(--violet-fill)" stroke="none" />
-      <text x="14" y="22" class="t-mono-tag c-violet">OKLCH PALETTE</text>
-      <text x="194" y="22" text-anchor="end" class="t-mono-tag c-violet">H · C · L</text>
+    <!-- Right: 5 Parametric Material Pills (directly on canvas, aligned 48..282) -->
+    <g transform="translate(192, 0)">
+      <rect x="0" y="0" width="224" height="38" rx="10" fill="var(--violet-fill)" stroke="none" />
+      <text x="16" y="23" class="t-mono-tag c-violet">OKLCH PALETTE</text>
+      <text x="208" y="23" text-anchor="end" class="t-mono-tag c-violet">H · C · L</text>
 
-      <rect x="0" y="44" width="208" height="36" rx="9" fill="var(--blue-fill)" stroke="none" />
-      <text x="14" y="66" class="t-mono-tag c-blue">FROSTED GLASS</text>
-      <text x="194" y="66" text-anchor="end" class="t-mono-tag c-blue">BLUR</text>
+      <rect x="0" y="49" width="224" height="38" rx="10" fill="var(--blue-fill)" stroke="none" />
+      <text x="16" y="72" class="t-mono-tag c-blue">FROSTED GLASS</text>
+      <text x="208" y="72" text-anchor="end" class="t-mono-tag c-blue">BLUR</text>
 
-      <rect x="0" y="88" width="208" height="36" rx="9" fill="var(--emerald-fill)" stroke="none" />
-      <text x="14" y="110" class="t-mono-tag c-emerald">INNER GLOW</text>
-      <text x="194" y="110" text-anchor="end" class="t-mono-tag c-emerald">FRESNEL</text>
+      <rect x="0" y="98" width="224" height="38" rx="10" fill="var(--emerald-fill)" stroke="none" />
+      <text x="16" y="121" class="t-mono-tag c-emerald">INNER GLOW</text>
+      <text x="208" y="121" text-anchor="end" class="t-mono-tag c-emerald">FRESNEL</text>
 
-      <rect x="0" y="132" width="208" height="36" rx="9" fill="var(--amber-fill)" stroke="none" />
-      <text x="14" y="154" class="t-mono-tag c-amber">CONCAVE · NOISE</text>
-      <text x="194" y="154" text-anchor="end" class="t-mono-tag c-amber">GRAIN</text>
+      <rect x="0" y="147" width="224" height="38" rx="10" fill="var(--amber-fill)" stroke="none" />
+      <text x="16" y="170" class="t-mono-tag c-amber">CONCAVE · NOISE</text>
+      <text x="208" y="170" text-anchor="end" class="t-mono-tag c-amber">GRAIN</text>
 
-      <rect x="0" y="176" width="208" height="36" rx="9" class="card-subtle" />
-      <text x="14" y="198" class="t-mono-tag">APPLE SQUIRCLE</text>
-      <text x="194" y="198" text-anchor="end" class="t-mono-tag">1024PX</text>
+      <rect x="0" y="196" width="224" height="38" rx="10" class="card-subtle" />
+      <text x="16" y="219" class="t-mono-tag">APPLE SQUIRCLE</text>
+      <text x="208" y="219" text-anchor="end" class="t-mono-tag">1024PX</text>
     </g>
-
-    <text x="22" y="264" class="t-mono-tag">RENDER · QA SHEET · EXPORT</text>
-    <text x="406" y="264" text-anchor="end" class="t-mono-tag">ZERO-DEP NODE</text>
   </g>
 </svg>
