@@ -3,7 +3,7 @@
   "kind": "app-icon",
   "name": "soft-acrylic",
   "canvas": 1024,
-  "description": "Clean light Apple squircle with directional bottom-right LAYER_BLUR colored shadow, calm uniform sky-blue acrylic card with soft top-right inner glow, and upper-left specular glint.",
+  "description": "Apple-spec white squircle with directional saturated blue LAYER_BLUR shadow, softly feathered frosted acrylic tile with crisp right-bottom specular edge, and eclipsed lens glint.",
   "mask": {
     "shape": "apple-squircle",
     "inset": 0
@@ -11,7 +11,7 @@
   "children": [
     {
       "id": "base",
-      "name": "White Squircle Base",
+      "name": "White Ceramic Squircle",
       "type": "squircle",
       "x": 0,
       "y": 0,
@@ -23,103 +23,171 @@
           "color": "#FFFFFF"
         }
       ],
-      "strokes": [
+      "strokes": [],
+      "effects": [
         {
-          "color": "rgba(9, 9, 11, 0.06)",
-          "width": 1.5,
-          "align": "inside"
+          "type": "INNER_SHADOW",
+          "x": 0,
+          "y": 0,
+          "blur": 18,
+          "spread": 1,
+          "color": "rgba(15, 23, 42, 0.08)"
         }
-      ],
-      "effects": []
+      ]
     },
     {
-      "id": "ambient-halo",
-      "name": "Directional Colored Ambient Shadow",
+      "id": "ambient-glow-wide",
+      "name": "Wide Directional Blue Glow",
       "type": "rect",
-      "x": 236,
-      "y": 244,
+      "x": 244,
+      "y": 248,
       "width": 564,
       "height": 564,
-      "cornerRadius": 108,
-      "opacity": 0.52,
+      "cornerRadius": 104,
+      "opacity": 0.44,
       "fills": [
         {
           "type": "SOLID",
-          "color": "#4F95F8"
+          "color": "#3B82F6"
         }
       ],
       "strokes": [],
       "effects": [
         {
           "type": "LAYER_BLUR",
-          "radius": 58
+          "radius": 72
         }
       ]
     },
     {
-      "id": "acrylic-tile",
-      "name": "Translucent Acrylic Card",
+      "id": "ambient-glow-core",
+      "name": "Concentrated Right-Bottom Shadow",
       "type": "rect",
-      "x": 224,
-      "y": 224,
+      "x": 240,
+      "y": 236,
+      "width": 560,
+      "height": 560,
+      "cornerRadius": 100,
+      "opacity": 0.62,
+      "fills": [
+        {
+          "type": "SOLID",
+          "color": "#4F95FA"
+        }
+      ],
+      "strokes": [],
+      "effects": [
+        {
+          "type": "LAYER_BLUR",
+          "radius": 34
+        }
+      ]
+    },
+    {
+      "id": "acrylic-tile-soft",
+      "name": "Softly Feathered Acrylic Body",
+      "type": "rect",
+      "x": 222,
+      "y": 218,
       "width": 564,
       "height": 564,
-      "cornerRadius": 108,
+      "cornerRadius": 102,
       "fills": [
         {
           "type": "GRADIENT_LINEAR",
-          "angle": 145,
+          "angle": 152,
           "stops": [
-            { "offset": 0, "color": "#82BCFA" },
-            { "offset": 0.55, "color": "#7AB6F9" },
-            { "offset": 1, "color": "#6BA9F7" }
+            { "offset": 0, "color": "#87C0FA" },
+            { "offset": 0.5, "color": "#7CB7F9" },
+            { "offset": 1, "color": "#73B0F8" }
           ]
         }
       ],
       "strokes": [],
       "effects": [
         {
+          "type": "LAYER_BLUR",
+          "radius": 8
+        }
+      ]
+    },
+    {
+      "id": "acrylic-tile-crisp",
+      "name": "Acrylic Specular Rim Surface",
+      "type": "rect",
+      "x": 224,
+      "y": 220,
+      "width": 560,
+      "height": 560,
+      "cornerRadius": 100,
+      "fills": [
+        {
+          "type": "GRADIENT_LINEAR",
+          "angle": 152,
+          "stops": [
+            { "offset": 0, "color": "rgba(135, 192, 250, 0.85)" },
+            { "offset": 1, "color": "rgba(116, 177, 248, 0.92)" }
+          ]
+        }
+      ],
+      "strokes": [
+        {
+          "width": 2.5,
+          "align": "inside",
+          "gradient": {
+            "type": "GRADIENT_LINEAR",
+            "angle": 135,
+            "stops": [
+              { "offset": 0, "color": "rgba(255, 255, 255, 0.10)" },
+              { "offset": 0.55, "color": "rgba(255, 255, 255, 0.52)" },
+              { "offset": 1, "color": "rgba(255, 255, 255, 0.78)" }
+            ]
+          }
+        }
+      ],
+      "effects": [
+        {
           "type": "INNER_SHADOW",
-          "x": -4,
-          "y": 4,
-          "blur": 16,
+          "x": -8,
+          "y": -6,
+          "blur": 20,
           "spread": 1,
-          "color": "rgba(255, 255, 255, 0.55)"
+          "color": "rgba(255, 255, 255, 0.44)"
         },
         {
           "type": "INNER_SHADOW",
-          "x": 4,
-          "y": -4,
-          "blur": 14,
-          "color": "rgba(59, 130, 246, 0.20)"
+          "x": 10,
+          "y": 10,
+          "blur": 22,
+          "color": "rgba(255, 255, 255, 0.28)"
         }
       ]
     },
     {
       "id": "indicator-dot",
-      "name": "Optical Indicator Dot",
+      "name": "Recessed Cobalt Indicator",
       "type": "ellipse",
-      "cx": 318,
-      "cy": 318,
-      "rx": 26,
-      "ry": 26,
+      "cx": 312,
+      "cy": 308,
+      "rx": 28,
+      "ry": 28,
       "fills": [
         {
           "type": "SOLID",
-          "color": "#2A6FF2"
+          "color": "#3478F6"
         }
       ],
       "strokes": [],
       "effects": []
     },
     {
-      "id": "glint-halo",
-      "name": "Specular Glint Halo",
+      "id": "glint-bloom",
+      "name": "Specular Lens Bloom",
       "type": "ellipse",
-      "cx": 332,
-      "cy": 332,
-      "rx": 30,
-      "ry": 30,
+      "cx": 330,
+      "cy": 324,
+      "rx": 34,
+      "ry": 34,
       "opacity": 0.92,
       "fills": [
         {
@@ -131,18 +199,18 @@
       "effects": [
         {
           "type": "LAYER_BLUR",
-          "radius": 24
+          "radius": 28
         }
       ]
     },
     {
-      "id": "glint-core",
-      "name": "Specular Pinpoint",
+      "id": "glint-crescent",
+      "name": "Specular Crescent Core",
       "type": "ellipse",
-      "cx": 328,
-      "cy": 328,
-      "rx": 15,
-      "ry": 15,
+      "cx": 326,
+      "cy": 320,
+      "rx": 20,
+      "ry": 20,
       "fills": [
         {
           "type": "SOLID",

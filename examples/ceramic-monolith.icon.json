@@ -3,15 +3,15 @@
   "kind": "app-icon",
   "name": "ceramic-monolith",
   "canvas": 1024,
-  "description": "Warm brushed ceramic Apple squircle with 360-degree soft white chamfer, calibrated micro-grain, and bold zero-shadow architectural mark.",
+  "description": "Bead-blasted silver-aluminum Apple squircle with 360-degree specular chamfer, tactile micro-grain, and sculpted dark-ink architectural prism mark.",
   "mask": {
     "shape": "apple-squircle",
     "inset": 0
   },
   "children": [
     {
-      "id": "ceramic-surface",
-      "name": "Ceramic Surface",
+      "id": "aluminum-surface",
+      "name": "Bead-Blasted Aluminum Surface",
       "type": "squircle",
       "x": 0,
       "y": 0,
@@ -20,61 +20,93 @@
       "fills": [
         {
           "type": "GRADIENT_LINEAR",
-          "angle": 195,
+          "angle": 205,
           "stops": [
-            { "offset": 0, "color": "#F9F9F7" },
-            { "offset": 0.55, "color": "#EEEEEA" },
-            { "offset": 1, "color": "#DFDFDA" }
+            { "offset": 0, "color": "#ECECEF" },
+            { "offset": 0.48, "color": "#D4D4D8" },
+            { "offset": 1, "color": "#B8B8BE" }
+          ]
+        },
+        {
+          "type": "GRADIENT_RADIAL",
+          "cx": 0.72,
+          "cy": 0.16,
+          "r": 0.56,
+          "opacity": 0.28,
+          "blendMode": "screen",
+          "stops": [
+            { "offset": 0, "color": "#FFFFFF" },
+            { "offset": 1, "color": "rgba(255, 255, 255, 0)" }
           ]
         }
       ],
-      "strokes": [
-        {
-          "color": "rgba(9, 9, 11, 0.08)",
-          "width": 1.5,
-          "align": "inside"
-        }
-      ],
+      "strokes": [],
       "effects": [
         {
           "type": "NOISE",
           "frequency": 0.78,
           "octaves": 3,
-          "contrast": 1.8,
-          "opacity": 0.06,
-          "blendMode": "multiply"
+          "contrast": 2.2,
+          "opacity": 0.1,
+          "blendMode": "overlay"
         },
         {
           "type": "INNER_SHADOW",
           "x": 0,
           "y": 0,
-          "blur": 22,
-          "spread": 2,
-          "color": "rgba(255, 255, 255, 0.88)"
+          "blur": 26,
+          "spread": 3,
+          "color": "rgba(255, 255, 255, 0.85)"
         },
         {
           "type": "INNER_SHADOW",
           "x": 0,
-          "y": 4,
-          "blur": 10,
-          "color": "rgba(255, 255, 255, 0.95)"
+          "y": 5,
+          "blur": 12,
+          "spread": 1,
+          "color": "rgba(255, 255, 255, 0.96)"
+        },
+        {
+          "type": "INNER_SHADOW",
+          "x": 0,
+          "y": -6,
+          "blur": 16,
+          "color": "rgba(9, 9, 11, 0.16)"
         }
       ]
     },
     {
       "id": "symbol",
-      "name": "Architectural Split Ring",
+      "name": "Sculpted Architectural Mark",
       "type": "path",
-      "fillRule": "evenodd",
-      "d": "M 512 184 A 328 328 0 1 0 512 840 A 328 328 0 1 0 512 184 Z M 512 332 A 180 180 0 1 1 340 564 A 14 14 0 0 1 350 546 L 498 504 A 14 14 0 0 0 508 490 V 346 A 14 14 0 0 1 512 332 Z",
+      "d": "M 232 232 H 792 A 28 28 0 0 1 820 260 V 356 A 28 28 0 0 1 792 384 H 232 A 28 28 0 0 1 204 356 V 260 A 28 28 0 0 1 232 232 Z M 232 444 H 564 A 28 28 0 0 1 592 472 V 568 A 28 28 0 0 1 564 596 H 232 A 28 28 0 0 1 204 568 V 472 A 28 28 0 0 1 232 444 Z M 676 444 H 792 A 28 28 0 0 1 820 472 V 568 A 28 28 0 0 1 792 596 H 676 A 28 28 0 0 1 648 568 V 472 A 28 28 0 0 1 676 444 Z M 232 656 H 448 A 28 28 0 0 1 476 684 V 780 A 28 28 0 0 1 448 808 H 232 A 28 28 0 0 1 204 780 V 684 A 28 28 0 0 1 232 656 Z M 560 656 H 792 A 28 28 0 0 1 820 684 V 780 A 28 28 0 0 1 792 808 H 560 A 28 28 0 0 1 532 780 V 684 A 28 28 0 0 1 560 656 Z",
       "fills": [
         {
-          "type": "SOLID",
-          "color": "#111113"
+          "type": "GRADIENT_LINEAR",
+          "angle": 180,
+          "stops": [
+            { "offset": 0, "color": "#26262A" },
+            { "offset": 1, "color": "#09090B" }
+          ]
         }
       ],
       "strokes": [],
-      "effects": []
+      "effects": [
+        {
+          "type": "INNER_SHADOW",
+          "x": 0,
+          "y": 4,
+          "blur": 8,
+          "color": "rgba(255, 255, 255, 0.14)"
+        },
+        {
+          "type": "DROP_SHADOW",
+          "x": 0,
+          "y": 8,
+          "blur": 14,
+          "color": "rgba(9, 9, 11, 0.18)"
+        }
+      ]
     }
   ]
 }
