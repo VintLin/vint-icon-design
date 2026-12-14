@@ -18,18 +18,18 @@ node scripts/verify-icon.mjs --strict <path>
 
 ---
 
-## 2. Contact-Sheet Visual Audit (Mandatory for App Icons)
+## 2. Contact-Sheet Visual Audit & 3-Question Self-Audit (Gate 3 — Mandatory)
 
-Generate a 3-backdrop + 4-scale QA sheet and inspect the rendered PNG:
+Generate a 3-backdrop + 3-scale QA sheet and inspect the rendered PNG (passing `--strict` is necessary but **not sufficient**):
 
 ```bash
 node scripts/qa-sheet.mjs path/to/icon.png --out /tmp/icon-qa.png
 ```
 
-- [ ] **Apple Squircle silhouette**: Smooth continuous corners (`78px` diagonal inset on `1024px`), zero flat-corner clipping, zero stray pixels outside the mask on the **Magenta (`#FF00FF`)** backdrop.
-- [ ] **Light & Dark dock contrast**: Clearly separated from both **`#FFFFFF` (Light)** and **`#050505` (Dark)** panels via rim bevel, subtle edge stroke, or tonal contrast.
-- [ ] **Layer & lighting coherence**: Gradient, rim catchlight, drop shadow, glass blur, and specular glint all agree on one consistent key-light direction; noise grain looks tactile rather than muddy.
-- [ ] **16px & 32px legibility**: The `32px` and `16px` thumbnails on the scale strip retain an unmistakable silhouette and clean negative-space separation.
+- [ ] **Blind recognition**: Hide the app name—does the silhouette read distinctly in 3 seconds without looking like generic stock clipart or stacked rounded blocks?
+- [ ] **Visual restraint**: Zero muddy high-saturation rainbow gradients, zero chunky plastic borders, zero heavy drop-shadow abuse, and zero unmotivated glass/noise.
+- [ ] **Subtraction**: Removing any remaining layer or effect would weaken the icon (no filler shapes left).
+- [ ] **Apple Squircle & dock parity**: Clean continuous corners (`78px` diagonal on `1024px`) with zero stray pixels on **Magenta (`#FF00FF`)**, crisp separation on both **`#FFFFFF`** and **`#050505`**, and unmistakable silhouette at **`32px` and `16px`**.
 
 ---
 

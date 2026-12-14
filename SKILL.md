@@ -19,12 +19,15 @@ Design and render icons using a **Figma-faithful universal layer-tree model** (`
 
 ---
 
-## Workflow A: App Icons (Figma Layer Tree → Render → QA → Export)
+## Workflow A: App Icons (Silhouette Gate → Figma Layer Tree → Render → 3-Question QA → Export)
 
-### A1. Lock metaphor and author the Figma-faithful `.icon.json` tree
-Read [`references/apple-icon-spec.md`](references/apple-icon-spec.md), [`references/layer-effects-spec.md`](references/layer-effects-spec.md), and [`references/effect-discipline.md`](references/effect-discipline.md). Configure [`templates/app-icon.template.json`](templates/app-icon.template.json) with clean geometry nodes (`squircle`, `rect`, `ellipse`, `path`, `text`, `group`), multi-fill stacks (`fills[]`), and only the effects justified by the design (`INNER_SHADOW`, `DROP_SHADOW`, `LAYER_BLUR`, `BACKGROUND_BLUR`, `NOISE`).
+### A1. Pass Gate 1 (Silhouette-First & Anti-Clipart) and author `.icon.json`
+Read [`references/apple-icon-spec.md`](references/apple-icon-spec.md), [`references/layer-effects-spec.md`](references/layer-effects-spec.md), and [`references/effect-discipline.md`](references/effect-discipline.md). Before touching gradients, noise, or glass, pass **Gate 1**:
+- Lock a 1-line concept: `Subject → Signature Form → 2–3 Unmistakable Features`.
+- **Anti-Clipart & Anti-Rounded-Block Rule**: Reject Level-1 generic clipart (folded paper, horizontal text lines, generic boxes, lightning bolts) and stacked generic rounded rectangles. If the raw monochrome silhouette is not distinctive and memorable on its own, redesign before adding any effects.
+- **Gate 2 (Single Focal Accent & Restraint)**: Default to calm neutral surfaces or one airy restrained tint—never high-saturation rainbow gradients. Configure [`templates/app-icon.template.json`](templates/app-icon.template.json) with shared geometric proportions/radii, `1` primary silhouette (`≤ 3–5` primitives), and only effects justified by the design (`INNER_SHADOW`, `DROP_SHADOW`, `LAYER_BLUR`, `BACKGROUND_BLUR`, `PROGRESSIVE_BLUR`, `NOISE`, `TEXTURE`).
 
-*Done when*: `<name>.icon.json` has 1 clear metaphor, consistent key-light direction, zero placeholder tokens, and zero unmotivated shadows or borders.
+*Done when*: `<name>.icon.json` passes Gate 1 & Gate 2 with 1 distinctive non-clipart silhouette, consistent key-light direction, zero placeholder tokens, and zero unmotivated shadows or borders.
 
 ### A2. Render the `1024×1024` master PNG (and optional `.icon` bundle) & verify
 ```bash
@@ -34,14 +37,21 @@ node scripts/verify-icon.mjs --strict path/to/app.icon.json path/to/icon-1024.pn
 
 *Done when*: `render-icon.mjs` produces a `1024×1024` RGBA PNG and `verify-icon.mjs --strict` exits `0` with 0 errors/warnings.
 
-### A3. Run Contact-Sheet Visual QA
+### A3. Pass Gate 3 (Contact-Sheet Render & 3-Question Visual Self-Audit)
+Passing `verify-icon.mjs --strict` is necessary but **not sufficient**. Always render the 3-backdrop + 3-scale QA sheet and inspect it visually:
+
 ```bash
 node scripts/qa-sheet.mjs path/to/icon-1024.png --out /tmp/icon-qa.png
 ```
 
-Inspect `/tmp/icon-qa.png` against [`references/qa-checklist.md`](references/qa-checklist.md) and [`references/effect-discipline.md`](references/effect-discipline.md).
+Answer all three questions honestly against [`references/qa-checklist.md`](references/qa-checklist.md) and [`references/effect-discipline.md`](references/effect-discipline.md):
+1. **Blind recognition**: Hide the app name—does it read distinctly in 3 seconds without looking like generic stock clipart?
+2. **Visual restraint**: Zero muddy rainbow gradients, zero plastic outer strokes, zero heavy shadow abuse or unmotivated glass?
+3. **Subtraction**: Would removing any layer, bar, or effect make the icon cleaner?
 
-*Done when*: clean Apple squircle edge on Magenta, crisp contrast on both `#FFFFFF` and `#050505`, refined restrained optics (no cheap plastic stroke or muddy shadow), and unmistakable silhouette at `16px`.
+Fix every failing answer before exporting.
+
+*Done when*: clean Apple squircle edge on Magenta, crisp contrast on both `#FFFFFF` and `#050505`, all 3 visual self-audit questions pass, and the `16px` thumbnail stays unmistakable.
 
 ### A4. Export multi-platform bundle
 Read [`references/export-matrix.md`](references/export-matrix.md) and export the target preset (`web`, `macos`, `tauri`, `ios`, `android`, or `all`):

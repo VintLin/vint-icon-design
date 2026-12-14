@@ -1,6 +1,25 @@
-# Effect Discipline & Anti-Cheapness Rules
+# Craft Gates, Effect Discipline & Anti-Cheapness Rules
 
-Most AI-generated icons look cheap for two reasons: **indiscriminate effect stacking** (heavy dark drop shadows, chunky white strokes, noisy grain) and **arbitrary filler geometry** (cliché 4-point sparkles, decorative rings, cramped metaphors). Follow these rules on every icon.
+Most AI-generated icons look cheap for two reasons: **generic clipart / rounded-block stacking** (relying on gradients or glass to disguise a weak silhouette) and **indiscriminate effect stacking** (heavy dark drop shadows, chunky plastic strokes, muddy rainbow gradients). Follow these **3 Hard Craft Gates** (adapted from `vint-draw`'s Hairline discipline) on every icon.
+
+---
+
+## 0. The 3 Hard Craft Gates
+
+> *"A part with no real object features is a rounded block, and a row of rounded blocks is nothing in particular."*
+
+1. **Gate 1 — 3-Second Blind Concept Check & Anti-Clipart (before writing JSON)**:
+   - Write a 1-line brief: `Subject → Signature Form → 2–3 Unmistakable Features`.
+   - **Silhouette-First Rule**: Judge the raw monochrome silhouette before adding any gradient, noise, or glass. If hiding the app name leaves only a generic folded page, horizontal text bars, a plain box, a lightning bolt, or 2–3 stacked rounded rectangles, **reject and redesign**—effects never rescue weak clipart.
+2. **Gate 2 — Single Focal Accent, Clarity Budget & Shared Geometry**:
+   - **Calm neutral or single airy tint**: Prefer anodized monochrome (`#5C5C60 → #060607`) or clean light surfaces with at most one restrained hue. **Forbid high-saturation rainbow gradients** that turn muddy brown, dark maroon, or swamp green at the bottom.
+   - **Clarity budget**: `1` primary silhouette (`≤ 3–5` clean primitives) + at most `1` intentional micro-accent (e.g., an optical dot). Lock shared corner radii and gap ratios across all parts.
+3. **Gate 3 — Mandatory Render & 3-Question Visual Self-Audit (before handoff)**:
+   - Passing `verify-icon.mjs --strict` is necessary but **not sufficient**. Always render `qa-sheet.mjs` and answer:
+     1. *Blind recognition*: Hide the name—is the mark memorable and distinct from stock icons in 3 seconds?
+     2. *Visual restraint*: Any glossy jelly gradient, hard plastic rim, heavy shadow, or forced glass?
+     3. *Subtraction*: Would deleting any layer or effect make the icon stronger?
+   - Fix every "no" before delivering.
 
 ---
 
