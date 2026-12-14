@@ -275,8 +275,21 @@ function renderNode(node, canvas, uidRef) {
   for (const ds of dropShadows) {
     filterParts.push(`drop-shadow(${ds.x ?? 0}px ${ds.y ?? 8}px ${((ds.blur ?? 12) / 2).toFixed(2)}px ${ds.color || "rgba(0,0,0,0.25)"})`);
   }
+  // Compute Figma-consistent transform-origin (center of the node's own bounding box)
+  const cxOrigin =
+    node.type === "ellipse"
+      ? node.cx ?? (node.x ?? 0) + (node.width ?? canvas) / 2
+      : node.type === "path" || node.type === "group"
+      ? canvas / 2
+      : (node.x ?? 0) + (node.width ?? canvas) / 2;
+  const cyOrigin =
+    node.type === "ellipse"
+      ? node.cy ?? (node.y ?? 0) + (node.height ?? canvas) / 2
+      : node.type === "path" || node.type === "group"
+      ? canvas / 2
+      : (node.y ?? 0) + (node.height ?? canvas) / 2;
   const wrapperFilter = filterParts.length ? `filter:${filterParts.join(" ")};` : "";
-  const wrapperTransform = rotation ? `transform:rotate(${rotation}deg);` : "";
+  const wrapperTransform = rotation ? `transform:rotate(${rotation}deg); transform-origin:${cxOrigin}px ${cyOrigin}px;` : "";
   const wrapperStyle = `opacity:${opacity}; mix-blend-mode:${blendMode}; ${wrapperFilter} ${wrapperTransform}`;
 
   if (node.type === "group") {
@@ -325,13 +338,18 @@ function renderNode(node, canvas, uidRef) {
     ">${escapeHtml(node.content || "")}</div>`;
   }
 
-  // Geometric nodes: rect, squircle, ellipse, path
-  const isBoxWithBgBlur = (node.type === "rect" || node.type === "squircle" || node.type === "ellipse") && (bgBlurs.length > 0 || progBlurs.length > 0);
-  if (isBoxWithBgBlur) {
-    const x = node.x ?? 0;
-    const y = node.y ?? 0;
-    const w = node.width ?? canvas;
-    const h = node.height ?? canvas;
+  // Geometric nodes with BACKGROUND_BLUR, PROGRESSIVE_BLUR, or GRADIENT_ANGULAR (works on rect, squircle, ellipse, AND arbitrary path!)
+  const hasAngularFill = fills.some((f) => f && f.type === "GRADIENT_ANGULAR" && f.visible !== false);
+  const needsHtmlCompositor =
+    ["rect", "squircle", "ellipse", "path"].includes(node.type) &&
+    (bgBlurs.length > 0 || progBlurs.length > 0 || hasAngularFill);
+
+  if (needsHtmlCompositor) {
+    const isPath = node.type === "path";
+    const x = isPath ? 0 : node.x ?? 0;
+    const y = isPath ? 0 : node.y ?? 0;
+    const w = isPath ? canvas : node.width ?? canvas;
+    const h = isPath ? canvas : node.height ?? canvas;
     const bgBlur = bgBlurs[bgBlurs.length - 1];
     const progBlur = progBlurs[progBlurs.length - 1];
     const br =
@@ -341,13 +359,15 @@ function renderNode(node, canvas, uidRef) {
         ? node.cornerRadius.map((v) => `${v}px`).join(" ")
         : `${node.cornerRadius ?? 0}px`;
 
-    const bgLayers = fills.map((f) => {
-      const fOp = f.opacity ?? 1;
-      const fBm = f.blendMode || "normal";
-      return `<div style="position:absolute;inset:0;background:${fillToCss(f)};opacity:${fOp};mix-blend-mode:${fBm};"></div>`;
-    });
+    const bgLayers = fills
+      .filter((f) => f && f.visible !== false)
+      .map((f) => {
+        const fOp = f.opacity ?? 1;
+        const fBm = f.blendMode || "normal";
+        return `<div style="position:absolute;inset:0;background:${fillToCss(f)};opacity:${fOp};mix-blend-mode:${fBm};"></div>`;
+      });
 
-    // Support NOISE directly inside frosted glass nodes (Frosted Glass Grain)
+    // Support NOISE directly inside frosted glass / angular-gradient nodes
     const glassNoiseLayers = noises.map((nz) => {
       const nId = `gnz-${uid()}`;
       return `<svg style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:${nz.opacity ?? 0.06};mix-blend-mode:${nz.blendMode || "overlay"};" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><defs>${buildNoiseFilterSvg(nz, nId)}</defs><rect width="${w}" height="${h}" filter="url(#${nId})" /></svg>`;
@@ -358,29 +378,54 @@ function renderNode(node, canvas, uidRef) {
       ? `<div style="position:absolute;inset:0;backdrop-filter:blur(${((progBlur.endRadius ?? 32) / 2).toFixed(2)}px) saturate(${progBlur.saturate ?? 135}%);-webkit-backdrop-filter:blur(${((progBlur.endRadius ?? 32) / 2).toFixed(2)}px) saturate(${progBlur.saturate ?? 135}%);mask-image:linear-gradient(${progBlur.angle ?? 180}deg, transparent 0%, black 100%);-webkit-mask-image:linear-gradient(${progBlur.angle ?? 180}deg, transparent 0%, black 100%);pointer-events:none;"></div>`
       : "";
 
+    // Support both solid AND gradient strokes (including on arbitrary paths & squircles!) via inline SVG overlay
+    const strokeOverlays = strokes
+      .filter((st) => st && st.visible !== false)
+      .map((st) => {
+        const sId = `gst-${uid()}`;
+        const localNode = isPath ? node : { ...node, x: 0, y: 0, width: w, height: h };
+        const geom = shapeGeometrySvg(localNode);
+        let sDef = "";
+        let sRef = st.color || "rgba(255,255,255,0.45)";
+        if (st.gradient) {
+          const built = buildSvgFillDef(st.gradient, sId);
+          sDef = built.def;
+          sRef = built.ref;
+        }
+        const width = st.width ?? 1.5;
+        const dashAttr = Array.isArray(st.dashPattern) && st.dashPattern.length ? ` stroke-dasharray="${st.dashPattern.join(" ")}"` : "";
+        const sw = (st.align || "inside") === "inside" ? width * 2 : width;
+        return `<svg style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><defs>${sDef}</defs>${geom.replace(/\/>$/, ` fill="none" stroke="${sRef}" stroke-width="${sw}" stroke-opacity="${st.opacity ?? 1}"${dashAttr} />`)}</svg>`;
+      });
+
     const boxShadows = [
-      ...dropShadows.map((s) => `${s.x ?? 0}px ${s.y ?? 8}px ${s.blur ?? 16}px ${s.spread ?? 0}px ${s.color || "rgba(0,0,0,0.25)"}`),
-      ...innerShadows.map((s) => `inset ${s.x ?? 0}px ${s.y ?? 4}px ${s.blur ?? 12}px ${s.spread ?? 0}px ${s.color || "rgba(255,255,255,0.3)"}`),
+      ...(!isPath ? dropShadows.map((s) => `${s.x ?? 0}px ${s.y ?? 8}px ${s.blur ?? 16}px ${s.spread ?? 0}px ${s.color || "rgba(0,0,0,0.25)"}`) : []),
+      ...(!isPath ? innerShadows.map((s) => `inset ${s.x ?? 0}px ${s.y ?? 4}px ${s.blur ?? 12}px ${s.spread ?? 0}px ${s.color || "rgba(255,255,255,0.3)"}`) : []),
     ];
-    const stroke = strokes[0];
-    const borderCss = stroke ? `border:${stroke.width ?? 1.5}px solid ${stroke.color || "rgba(255,255,255,0.35)"};` : "";
-    const clipSquircleId = node.type === "squircle" ? `sq-${uid()}` : null;
-    const sqDefs = clipSquircleId
-      ? `<svg width="0" height="0" style="position:absolute"><defs><clipPath id="${clipSquircleId}" clipPathUnits="userSpaceOnUse"><path d="${buildSquircleRectPath(0, 0, w, h)}" /></clipPath></defs></svg>`
+
+    const needsSvgClip = node.type === "squircle" || isPath;
+    const clipNodeId = needsSvgClip ? `gcl-${uid()}` : null;
+    const clipGeom = isPath ? shapeGeometrySvg(node) : buildSquircleRectPath(0, 0, w, h);
+    const clipDefs = clipNodeId
+      ? `<svg width="0" height="0" style="position:absolute"><defs><clipPath id="${clipNodeId}" clipPathUnits="userSpaceOnUse">${isPath ? clipGeom : `<path d="${clipGeom}" />`}</clipPath></defs></svg>`
       : "";
-    const sqClip = clipSquircleId ? `clip-path:url(#${clipSquircleId});` : `border-radius:${br};`;
+    const clipCss = clipNodeId ? `clip-path:url(#${clipNodeId}); -webkit-clip-path:url(#${clipNodeId});` : `border-radius:${br};`;
     const baseBlurCss = bgBlur
       ? `backdrop-filter:blur(${((bgBlur.radius ?? 24) / 2).toFixed(2)}px) saturate(${bgBlur.saturate ?? 135}%);-webkit-backdrop-filter:blur(${((bgBlur.radius ?? 24) / 2).toFixed(2)}px) saturate(${bgBlur.saturate ?? 135}%);`
       : "";
+    const pathShadowFilter = isPath && dropShadows.length
+      ? `filter:${dropShadows.map((ds) => `drop-shadow(${ds.x ?? 0}px ${ds.y ?? 8}px ${((ds.blur ?? 12) / 2).toFixed(2)}px ${ds.color || "rgba(0,0,0,0.25)"})`).join(" ")};`
+      : "";
+    const glassRot = rotation ? `transform:rotate(${rotation}deg);` : "";
 
-    return `${sqDefs}<div class="node-glass" style="
+    return `${clipDefs}<div class="node-glass" style="
       left:${x}px; top:${y}px; width:${w}px; height:${h}px;
-      ${sqClip}
-      ${borderCss}
+      ${clipCss}
       box-shadow:${boxShadows.length ? boxShadows.join(", ") : "none"};
+      ${pathShadowFilter}
       ${baseBlurCss}
-      opacity:${opacity}; mix-blend-mode:${blendMode}; ${wrapperTransform}
-    ">${progLayer}${bgLayers.join("")}${glassNoiseLayers.join("")}</div>`;
+      opacity:${opacity}; mix-blend-mode:${blendMode}; ${glassRot}
+    ">${progLayer}${bgLayers.join("")}${glassNoiseLayers.join("")}${strokeOverlays.join("")}</div>`;
   }
 
   // Precision SVG vector rendering (supports exact contour INNER_SHADOW, multi-fill stack, inside/center/outside strokes, clipped NOISE)

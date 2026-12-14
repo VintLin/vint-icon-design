@@ -91,6 +91,28 @@ test("compileIconHtml faithfully compiles Figma fills[], strokes[], INNER_SHADOW
   assert.ok(advHtml.includes('stroke-dasharray="8 4"'));
   assert.ok(advHtml.includes("mask-image:linear-gradient(180deg"));
   assert.ok(advHtml.includes("gnz-")); // Frosted glass grain inside glass node
+
+  // Verify arbitrary vector path + BACKGROUND_BLUR + GRADIENT_ANGULAR + gradient stroke
+  const pathGlassHtml = compileIconHtml({
+    schemaVersion: "2.0",
+    kind: "app-icon",
+    name: "path-glass",
+    canvas: 1024,
+    mask: { shape: "apple-squircle" },
+    children: [
+      {
+        id: "glass-path",
+        type: "path",
+        d: "M 300 300 L 724 300 L 512 724 Z",
+        fills: [{ type: "GRADIENT_ANGULAR", fromAngle: 45, stops: [{ offset: 0, color: "#fff" }, { offset: 1, color: "#000" }] }],
+        strokes: [{ width: 2, gradient: { type: "GRADIENT_LINEAR", angle: 135, stops: [{ offset: 0, color: "#fff" }, { offset: 1, color: "rgba(255,255,255,0.2)" }] } }],
+        effects: [{ type: "BACKGROUND_BLUR", radius: 24 }],
+      },
+    ],
+  });
+  assert.ok(pathGlassHtml.includes("conic-gradient("));
+  assert.ok(pathGlassHtml.includes("backdrop-filter:blur(12.00px)"));
+  assert.ok(pathGlassHtml.includes("gcl-")); // Vector path clipPath on glass node
 });
 
 test("verifyIconSpec validates Figma v2 specs and flags invalid types, heavy noise, or leaked paths", () => {
