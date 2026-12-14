@@ -30,6 +30,8 @@ const FORBIDDEN_PATTERNS = [
 ];
 
 const VALID_MASK_SHAPES = new Set(["apple-squircle", "rounded-rect", "circle", "none"]);
+const VALID_NODE_TYPES = new Set(["rect", "squircle", "ellipse", "path", "text", "group"]);
+const VALID_EFFECT_TYPES = new Set(["INNER_SHADOW", "DROP_SHADOW", "LAYER_BLUR", "BACKGROUND_BLUR", "NOISE"]);
 
 export function parseViewBox(svgOpenTag) {
   const m = svgOpenTag.match(/\bviewBox\s*=\s*["']([^"']+)["']/i);
@@ -170,27 +172,38 @@ export function verifyIconSpec(rawJson, { fileName = "icon.icon.json" } = {}) {
   if (spec.kind !== "app-icon" && spec.kind !== "ui-icon") {
     issues.push({ level: "error", code: "SPEC_INVALID_KIND", msg: `Expected kind "app-icon" or "ui-icon", got "${spec.kind}"` });
   }
-  if (!spec.layers || typeof spec.layers !== "object") {
-    issues.push({ level: "error", code: "SPEC_MISSING_LAYERS", msg: 'Missing "layers" object in spec' });
-    return { fileName, type: "spec", byteSize: Buffer.byteLength(rawJson, "utf8"), issues };
-  }
 
   if (spec.kind === "app-icon") {
     if (spec.canvas !== 1024) {
       issues.push({ level: "warn", code: "SPEC_NON_1024_CANVAS", msg: `App icon canvas should be 1024, got ${spec.canvas}` });
     }
-    const maskShape = spec.layers.mask?.shape;
+    const maskShape = spec.mask?.shape;
     if (!maskShape || !VALID_MASK_SHAPES.has(maskShape)) {
       issues.push({ level: "error", code: "SPEC_INVALID_MASK", msg: `Invalid mask.shape "${maskShape}"` });
     }
-    if (!spec.layers.base?.fill) {
-      issues.push({ level: "error", code: "SPEC_MISSING_BASE_FILL", msg: "Missing layers.base.fill" });
+    if (!Array.isArray(spec.children) || spec.children.length === 0) {
+      issues.push({ level: "error", code: "SPEC_MISSING_CHILDREN", msg: 'App icon spec must contain a non-empty "children" node array' });
+      return { fileName, type: "spec", byteSize: Buffer.byteLength(rawJson, "utf8"), issues };
     }
-    const sym = spec.layers.symbol;
-    const plateEnabled = Boolean(spec.layers.plate?.enabled);
-    if ((!sym || sym.enabled === false) && !plateEnabled) {
-      issues.push({ level: "warn", code: "SPEC_NO_FOREGROUND", msg: "Neither layers.symbol nor layers.plate is enabled" });
-    }
+
+    const walk = (nodes) => {
+      for (const n of nodes) {
+        if (!n || typeof n !== "object") continue;
+        if (!VALID_NODE_TYPES.has(n.type)) {
+          issues.push({ level: "error", code: "SPEC_INVALID_NODE_TYPE", msg: `Invalid node type "${n.type}" on "${n.id || n.name || "unnamed"}"` });
+        }
+        for (const eff of n.effects || []) {
+          if (!eff || !VALID_EFFECT_TYPES.has(eff.type)) {
+            issues.push({ level: "error", code: "SPEC_INVALID_EFFECT", msg: `Invalid effect type "${eff?.type}" on "${n.id || "node"}"` });
+          }
+          if (eff?.type === "NOISE" && Number(eff.opacity ?? 0) > 0.12) {
+            issues.push({ level: "warn", code: "SPEC_HEAVY_NOISE", msg: `NOISE opacity=${eff.opacity} is too heavy (keep <= 0.08 to avoid dirty grain)` });
+          }
+        }
+        if (Array.isArray(n.children)) walk(n.children);
+      }
+    };
+    walk(spec.children);
   }
 
   return { fileName, type: "spec", byteSize: Buffer.byteLength(rawJson, "utf8"), issues };

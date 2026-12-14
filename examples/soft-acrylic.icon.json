@@ -1,0 +1,155 @@
+{
+  "schemaVersion": "2.0",
+  "kind": "app-icon",
+  "name": "soft-acrylic",
+  "canvas": 1024,
+  "description": "Clean light Apple squircle with a dedicated LAYER_BLUR ambient halo beneath a borderless translucent acrylic tile and a hardware optical glint.",
+  "mask": {
+    "shape": "apple-squircle",
+    "inset": 0
+  },
+  "children": [
+    {
+      "id": "base",
+      "name": "White Squircle Base",
+      "type": "squircle",
+      "x": 0,
+      "y": 0,
+      "width": 1024,
+      "height": 1024,
+      "fills": [
+        {
+          "type": "SOLID",
+          "color": "#FFFFFF"
+        }
+      ],
+      "strokes": [
+        {
+          "color": "rgba(9, 9, 11, 0.06)",
+          "width": 1.5,
+          "align": "inside"
+        }
+      ],
+      "effects": []
+    },
+    {
+      "id": "ambient-halo",
+      "name": "Diffused Ambient Glow",
+      "type": "rect",
+      "x": 216,
+      "y": 234,
+      "width": 600,
+      "height": 600,
+      "cornerRadius": 112,
+      "opacity": 0.36,
+      "fills": [
+        {
+          "type": "SOLID",
+          "color": "#3B82F6"
+        }
+      ],
+      "strokes": [],
+      "effects": [
+        {
+          "type": "LAYER_BLUR",
+          "radius": 68
+        }
+      ]
+    },
+    {
+      "id": "acrylic-tile",
+      "name": "Translucent Acrylic Tile",
+      "type": "rect",
+      "x": 212,
+      "y": 212,
+      "width": 600,
+      "height": 600,
+      "cornerRadius": 112,
+      "fills": [
+        {
+          "type": "GRADIENT_LINEAR",
+          "angle": 150,
+          "stops": [
+            { "offset": 0, "color": "#8DC7FF" },
+            { "offset": 0.55, "color": "#69AEFF" },
+            { "offset": 1, "color": "#4D97FA" }
+          ]
+        }
+      ],
+      "strokes": [],
+      "effects": [
+        {
+          "type": "INNER_SHADOW",
+          "x": 0,
+          "y": 6,
+          "blur": 16,
+          "color": "rgba(255, 255, 255, 0.52)"
+        },
+        {
+          "type": "INNER_SHADOW",
+          "x": 0,
+          "y": -8,
+          "blur": 18,
+          "color": "rgba(29, 78, 216, 0.16)"
+        }
+      ]
+    },
+    {
+      "id": "indicator-dot",
+      "name": "Optical Indicator Dot",
+      "type": "ellipse",
+      "cx": 318,
+      "cy": 318,
+      "rx": 28,
+      "ry": 28,
+      "fills": [
+        {
+          "type": "SOLID",
+          "color": "#2563EB"
+        }
+      ],
+      "strokes": [],
+      "effects": []
+    },
+    {
+      "id": "glint-halo",
+      "name": "Specular Glint Halo",
+      "type": "ellipse",
+      "cx": 330,
+      "cy": 330,
+      "rx": 32,
+      "ry": 32,
+      "opacity": 0.88,
+      "fills": [
+        {
+          "type": "SOLID",
+          "color": "#FFFFFF"
+        }
+      ],
+      "strokes": [],
+      "effects": [
+        {
+          "type": "LAYER_BLUR",
+          "radius": 28
+        }
+      ]
+    },
+    {
+      "id": "glint-core",
+      "name": "Specular Pinpoint",
+      "type": "ellipse",
+      "cx": 326,
+      "cy": 326,
+      "rx": 14,
+      "ry": 14,
+      "fills": [
+        {
+          "type": "SOLID",
+          "color": "#FFFFFF"
+        }
+      ],
+      "strokes": [],
+      "effects": []
+    }
+  ]
+}

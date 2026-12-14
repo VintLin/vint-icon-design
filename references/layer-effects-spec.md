@@ -1,56 +1,99 @@
-# Unified Layer & Effect Stack Specification
+# Figma-Faithful Universal Layer & Effect Specification (`schemaVersion: "2.0"`)
 
-An icon is not a flat single-path drawing—it is a **composable stack of geometric layers**, where each layer carries tunable surface, lighting, and optical effects. `vint-icon` intentionally provides **one unified template (`templates/app-icon.template.json`) without hardcoded colors or fixed style presets**: adapt every parameter to the target product's brand identity.
-
----
-
-## 1. Five-Layer Composition Model
-
-| Order | Layer Key | Role | Tunable Parameters |
-| :---: | :--- | :--- | :--- |
-| **0** | `mask` | Silhouette clipping container | `shape` (`apple-squircle` \| `rounded-rect` \| `circle` \| `none`), `inset` (`0` full-bleed or `100` legacy macOS inset), `rx` (for `rounded-rect`) |
-| **1** | `base` | Surface substrate & edge lighting | `fill` (solid or linear/radial gradient), `sheen` (directional radial light), `noise` (frosted/matte fine grain), `rimBevel` (inner edge catchlight + inner shadow) |
-| **2** | `plate` *(optional)* | Midground floating card, capsule, or recessed well | `shape` (`rounded-rect` \| `capsule` \| `circle` \| `squircle`), geometry (`x, y, width, height, rx`), `fill`, `glass` (backdrop blur + border), `shadow`, `innerShadow` |
-| **3** | `symbol` | Primary foreground mark (SVG boolean paths or geometric monogram) | `mode` (`svg` \| `text`), `svg` / `text` config, `shadow` (directional drop shadow), `innerShadow` (embossed/debossed depth), `glass` (optional frosted-glass symbol treatment) |
-| **4** | `accents[]` *(optional)* | Focal optical highlights & overlays | Array of `glint` (colored indicator dot + radial white specular glow) or `svg` (sparkle, top highlight arc, subtle lens reflection) |
+Every App Icon in `vint-icon` is modeled as a **Figma-faithful node tree** (`templates/app-icon.template.json`) clipped by an exact `1024×1024` Apple Continuous Squircle mask. There are **no fixed color presets** and **no default shadows, strokes, or glass effects**: every layer starts clean (`strokes: []`, `effects: []`) and adds only the exact properties your design requires.
 
 ---
 
-## 2. Layer Effect Tuning Reference
+## 1. Universal Node Schema (1:1 Figma Panel Mapping)
 
-### Surface Noise / Matte Grain (`base.noise`)
-- Adds tactile anodized/matte paper/metal texture using SVG `<feTurbulence>` + `<feColorMatrix>`.
-- **Parameters**:
-  - `opacity`: `0.04–0.10` for subtle anodized matte; `0.12–0.18` for brushed/grained metal; `0` for pure smooth glass/ceramic.
-  - `frequency`: `0.65–1.1` (higher = finer grain).
-  - `blendMode`: `"overlay"` or `"soft-light"`.
+Every node inside `children[]` (nested to any depth) shares the same Figma property model:
 
-### Inner Bevel & Rim Catchlight (`base.rimBevel`)
-- Simulates physical machined edge catchlight so dark icons remain crisp on dark docks and light icons gain tactile depth.
-- **Parameters**: `width` (`4–8px` on `1024`), `topColor` (brighter top catchlight), `bottomColor` (softer bottom falloff), `innerShadow` (CSS inset shadow stack).
-
-### Frosted Glass / Glassmorphism (`plate.glass` or `symbol.glass`)
-- Renders real optical blur over underlying layers via Chromium `backdrop-filter: blur(Npx) saturate(S%)`.
-- **Parameters**:
-  - `blur`: `18–36` px on `1024` canvas.
-  - `saturate`: `120–160` (%).
-  - `borderColor` & `borderWidth`: `1.5–4 px` translucent specular edge (`rgba(255,255,255,0.45–0.80)`) to catch light along the glass rim.
-- **Tip**: Place a high-contrast background element (gradient, light orb, or shape) behind the glass layer so the `backdrop-filter` blur has visible luminance variation to refract.
-
-### Drop Shadow & Colored Ambient Glow (`plate.shadow` / `symbol.shadow`)
-- **Neutral cast shadow**: Slight directional offset (`dx: 8–14, dy: 14–22, blur: 16–28`) aligned with the base gradient's key light direction.
-- **Colored ambient glow** (for translucent tinted tiles): Larger blur (`blur: 40–64`), tinted to the tile's hue at `0.28–0.38` opacity.
-
-### Specular Glint (`accents[].type = "glint"`)
-- Places a crisp optical focal dot (`r: 20–36`) paired with a soft radial white specular flare (`glowRadius: 44–64`), anchoring hardware-inspired minimalism without clutter.
+| Field | Figma Panel Equivalent | Supported Values |
+| :--- | :--- | :--- |
+| `id`, `name` | Layer name | Unique slug & human label (also used when exporting Apple `.icon/Assets/*.svg`) |
+| `type` | Node type | `"rect"` \| `"squircle"` \| `"ellipse"` \| `"path"` \| `"text"` \| `"group"` |
+| `x`, `y`, `width`, `height` | Position & Dimensions | Coordinates in `0..1024` canvas space (for `"path"`, omit or set `0,0,1024,1024` to use raw canvas coordinates) |
+| `rotation` | Rotation | Degrees (`0` default) |
+| `cornerRadius` | Corner radius | Number (px) or 4-tuple `[tl, tr, br, bl]` (for `"rect"`) |
+| `opacity`, `blendMode` | Layer opacity & blend | `0..1`, `"normal"` \| `"multiply"` \| `"screen"` \| `"overlay"` \| `"soft-light"` \| `"plus-lighter"` |
+| `clipContent` | Clip content (`group`) | `true` \| `false` |
+| `isMask` | Use as mask | `true` clips all following sibling nodes in the same `group` |
+| `fills[]` | **Fill** stack | Ordered array (bottom-to-top) of fills rendered simultaneously |
+| `strokes[]` | **Stroke** stack | Ordered array of strokes (`align: "inside" \| "center" \| "outside"`) |
+| `effects[]` | **Effects** stack | Ordered array of Figma's 5 native effects (defaults to `[]`) |
 
 ---
 
-## 3. Construction Discipline (How to Make a Set Feel Designed)
+## 2. `fills[]` — Multi-Layer Fill Stack
 
-Color alone never makes an icon feel designed. Before editing layer parameters, lock four construction decisions:
+Just like Figma's Fill panel, a single node can stack multiple fills (e.g., a base gradient + a subtle radial sheen overlay):
 
-1. **Consistent Key-Light Direction**: Base gradient, rim bevel, and drop shadows must agree on one light angle (e.g., top-right `205°` or top-left `135°`). Never pair a top-left gradient with a shadow cast upward.
-2. **Visual Weight Hierarchy**: `Visual weight ≈ value contrast × area × saturation`. The primary symbol must remain the unmistakable focal point; background sheen, noise, and accents stay subordinate in weight.
-3. **Shared Sub-Shapes & Brand Motif**: When creating a family of icons for one product, reuse identical corner ratios, stroke/gap rhythm, and optionally one recurring **motif** (e.g., a corner specular dot, a 4-point star, or a signature angled cutout).
-4. **Adapt & Freeze**: For an existing project, extract its real colors, typography, and geometry first, configure `templates/app-icon.template.json`, and save that project's `.icon.json` beside its source assets so future iterations stay consistent.
+```json
+"fills": [
+  {
+    "type": "GRADIENT_LINEAR",
+    "angle": 205,
+    "stops": [
+      { "offset": 0, "color": "#48484D" },
+      { "offset": 0.5, "color": "#212125" },
+      { "offset": 1, "color": "#0B0B0D" }
+    ]
+  },
+  {
+    "type": "GRADIENT_RADIAL",
+    "cx": 0.72,
+    "cy": 0.16,
+    "r": 0.60,
+    "opacity": 0.10,
+    "blendMode": "screen",
+    "stops": [
+      { "offset": 0, "color": "#FFFFFF" },
+      { "offset": 1, "color": "rgba(255,255,255,0)" }
+    ]
+  }
+]
+```
+
+Supported fill types:
+- `SOLID`: `{ type, color, opacity?, blendMode? }`
+- `GRADIENT_LINEAR`: `{ type, angle, stops: [{ offset: 0..1, color }], opacity?, blendMode? }`
+- `GRADIENT_RADIAL`: `{ type, cx, cy, r, stops, opacity?, blendMode? }`
+- `GRADIENT_ANGULAR`: `{ type, fromAngle, cx, cy, stops, opacity?, blendMode? }`
+
+---
+
+## 3. `strokes[]` — Precision Inside / Center / Outside Strokes
+
+```json
+"strokes": [
+  {
+    "color": "rgba(0, 0, 0, 0.08)",
+    "width": 1.5,
+    "align": "inside",
+    "opacity": 1
+  }
+]
+```
+
+- `align: "inside"` (Figma default) keeps the stroke strictly inside the shape silhouette so `1024×1024` bounds never clip.
+- Supports either `color` (solid) or `gradient` (`GRADIENT_LINEAR` with `angle` and `stops`).
+
+---
+
+## 4. `effects[]` — Figma's 5 Native Optical Effects
+
+| Effect `type` | Parameters | Exact Visual Role |
+| :--- | :--- | :--- |
+| **`INNER_SHADOW`** | `{ x, y, blur, spread?, color, blendMode? }` | Feathered edge curvature, soft top catchlight bevel, and recessed depth—**the real way Apple/Figma icons get edge sheen without hard borders**. |
+| **`DROP_SHADOW`** | `{ x, y, blur, spread?, color }` | Physical contact elevation or subtle ambient cast shadow beneath foreground geometry. |
+| **`LAYER_BLUR`** | `{ radius }` | Gaussian blur applied to the node itself—essential for soft glowing halos, diffused ambient shadows, and feathered light orbs. |
+| **`BACKGROUND_BLUR`** | `{ radius, saturate? }` | Real optical frosted glass (`backdrop-filter: blur(Npx)`) refracting underlying layers. |
+| **`NOISE`** | `{ frequency?, octaves?, opacity, blendMode? }` | Fine tactile surface grain (matte anodized aluminum, stone, or paper) rendered via SVG `<feTurbulence>`. |
+
+---
+
+## 5. Dual Output: Local Render + Apple Icon Composer `.icon/` Package
+
+From a single `.icon.json` tree, `scripts/render-icon.mjs` produces:
+1. **`1024×1024` RGBA Master PNG** (`--out icon.png`) — pixel-accurate Chromium render ready for `qa-sheet.mjs` and `export-icons.mjs` (Web / macOS `.icns` / Windows `.ico` / Tauri / iOS / Android).
+2. **Apple Icon Composer `.icon/` Bundle** (`--composer App.icon`, optional) — exports clean unmasked base fill + individual foreground `Assets/*.svg` layers + Apple-safe `icon.json`, ready to open directly in Apple's Icon Composer for macOS Tahoe / iOS 26 system Liquid Glass (`Default`, `Dark`, `Clear`, `Tinted`).

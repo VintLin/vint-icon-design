@@ -1,0 +1,93 @@
+{
+  "schemaVersion": "2.0",
+  "kind": "app-icon",
+  "name": "obsidian-mark",
+  "canvas": 1024,
+  "description": "Anodized dark surface using feathered Figma INNER_SHADOW edge curvature and subtle noise—zero hard border strokes—paired with a bold geometric mark.",
+  "mask": {
+    "shape": "apple-squircle",
+    "inset": 0
+  },
+  "children": [
+    {
+      "id": "surface",
+      "name": "Anodized Surface",
+      "type": "squircle",
+      "x": 0,
+      "y": 0,
+      "width": 1024,
+      "height": 1024,
+      "fills": [
+        {
+          "type": "GRADIENT_LINEAR",
+          "angle": 208,
+          "stops": [
+            { "offset": 0, "color": "#4C4C52" },
+            { "offset": 0.48, "color": "#222226" },
+            { "offset": 1, "color": "#0B0B0D" }
+          ]
+        },
+        {
+          "type": "GRADIENT_RADIAL",
+          "cx": 0.74,
+          "cy": 0.16,
+          "r": 0.58,
+          "opacity": 0.09,
+          "blendMode": "screen",
+          "stops": [
+            { "offset": 0, "color": "#FFFFFF" },
+            { "offset": 1, "color": "rgba(255, 255, 255, 0)" }
+          ]
+        }
+      ],
+      "strokes": [],
+      "effects": [
+        {
+          "type": "NOISE",
+          "frequency": 0.92,
+          "octaves": 3,
+          "opacity": 0.045,
+          "blendMode": "overlay"
+        },
+        {
+          "type": "INNER_SHADOW",
+          "x": 0,
+          "y": 14,
+          "blur": 30,
+          "spread": 0,
+          "color": "rgba(255, 255, 255, 0.24)"
+        },
+        {
+          "type": "INNER_SHADOW",
+          "x": 0,
+          "y": -16,
+          "blur": 34,
+          "spread": 0,
+          "color": "rgba(0, 0, 0, 0.55)"
+        }
+      ]
+    },
+    {
+      "id": "monogram",
+      "name": "Geometric Monogram",
+      "type": "path",
+      "d": "M 264 256 H 760 V 392 H 408 V 452 H 760 V 768 H 264 V 632 H 616 V 572 H 264 Z",
+      "fills": [
+        {
+          "type": "SOLID",
+          "color": "#FFFFFF"
+        }
+      ],
+      "strokes": [],
+      "effects": [
+        {
+          "type": "DROP_SHADOW",
+          "x": 6,
+          "y": 12,
+          "blur": 16,
+          "color": "rgba(0, 0, 0, 0.26)"
+        }
+      ]
+    }
+  ]
+}

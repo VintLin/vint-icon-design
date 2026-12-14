@@ -1,98 +1,54 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "schemaVersion": "1.0",
+  "schemaVersion": "2.0",
   "kind": "app-icon",
   "name": "example-app-icon",
   "canvas": 1024,
-  "description": "Unified 5-layer App Icon template. Configure any brand palette, surface finish, geometry, and optical effects per layer—no hardcoded colors or styles.",
-  "layers": {
-    "mask": {
-      "shape": "apple-squircle",
-      "inset": 0
+  "description": "Figma-faithful universal layer-tree template. Zero hardcoded colors, zero default shadows or strokes—compose any icon from arbitrary nested nodes with Figma fills[], strokes[], and effects[].",
+  "mask": {
+    "shape": "apple-squircle",
+    "inset": 0
+  },
+  "children": [
+    {
+      "id": "background",
+      "name": "Background Surface",
+      "type": "rect",
+      "x": 0,
+      "y": 0,
+      "width": 1024,
+      "height": 1024,
+      "opacity": 1,
+      "blendMode": "normal",
+      "fills": [
+        {
+          "type": "GRADIENT_LINEAR",
+          "angle": 180,
+          "stops": [
+            { "offset": 0, "color": "<top-surface-color>" },
+            { "offset": 1, "color": "<bottom-surface-color>" }
+          ]
+        }
+      ],
+      "strokes": [],
+      "effects": []
     },
-    "base": {
-      "fill": {
-        "type": "linear-gradient",
-        "angle": 205,
-        "stops": [
-          { "offset": "0%", "color": "<top-surface-color>" },
-          { "offset": "50%", "color": "<mid-surface-color>" },
-          { "offset": "100%", "color": "<bottom-surface-color>" }
-        ]
-      },
-      "sheen": {
-        "enabled": true,
-        "cx": "72%",
-        "cy": "18%",
-        "r": "62%",
-        "color": "#FFFFFF",
-        "opacity": 0.12
-      },
-      "noise": {
-        "enabled": true,
-        "opacity": 0.08,
-        "frequency": 0.85,
-        "octaves": 3,
-        "blendMode": "overlay"
-      },
-      "rimBevel": {
-        "enabled": true,
-        "width": 6,
-        "topColor": "rgba(255, 255, 255, 0.30)",
-        "bottomColor": "rgba(255, 255, 255, 0.04)",
-        "innerShadow": "inset 0 2px 6px rgba(255, 255, 255, 0.18), inset 0 -10px 24px rgba(0, 0, 0, 0.32)"
-      }
-    },
-    "plate": {
-      "enabled": false,
-      "shape": "rounded-rect",
-      "x": 202,
-      "y": 202,
-      "width": 620,
-      "height": 620,
-      "rx": 124,
-      "fill": "rgba(255, 255, 255, 0.16)",
-      "glass": {
-        "enabled": true,
-        "blur": 26,
-        "saturate": 145,
-        "borderColor": "rgba(255, 255, 255, 0.55)",
-        "borderWidth": 2.5
-      },
-      "shadow": {
-        "dx": 0,
-        "dy": 28,
-        "blur": 56,
-        "spread": -4,
-        "color": "rgba(0, 0, 0, 0.32)"
-      },
-      "innerShadow": "inset 0 2px 2px rgba(255, 255, 255, 0.45)"
-    },
-    "symbol": {
-      "enabled": true,
-      "mode": "svg",
-      "svg": "<path d=\"...\" fill=\"<symbol-color>\" />",
-      "text": null,
-      "shadow": {
-        "dx": 10,
-        "dy": 16,
-        "blur": 20,
-        "color": "rgba(0, 0, 0, 0.34)"
-      },
-      "innerShadow": null
-    },
-    "accents": [
-      {
-        "enabled": false,
-        "type": "glint",
-        "x": 320,
-        "y": 320,
-        "r": 26,
-        "color": "<accent-dot-color>",
-        "glintColor": "#FFFFFF",
-        "glowRadius": 54,
-        "glowOpacity": 0.92
-      }
-    ]
-  }
+    {
+      "id": "mark",
+      "name": "Primary Symbol",
+      "type": "path",
+      "d": "<vector-path-in-1024-space>",
+      "fillRule": "evenodd",
+      "opacity": 1,
+      "blendMode": "normal",
+      "fills": [
+        {
+          "type": "SOLID",
+          "color": "<symbol-color>"
+        }
+      ],
+      "strokes": [],
+      "effects": []
+    }
+  ]
 }

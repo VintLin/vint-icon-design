@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 /**
- * vint-icon layered icon compiler & renderer (zero npm dependencies).
+ * vint-icon Figma-faithful layered icon compiler & renderer (zero npm dependencies).
  *
- * Compiles a declarative `.icon.json` layer-stack specification into an HTML/CSS+SVG
- * composition with exact Apple Continuous Squircle masking, fine noise grain, rim bevels,
- * drop/ambient shadows, and real CSS backdrop-filter glassmorphism, then renders a
- * pixel-accurate transparent RGBA PNG via headless Chrome/Chromium.
+ * Compiles a Figma-faithful `schemaVersion: "2.0"` `.icon.json` node tree into HTML/CSS+SVG
+ * with exact Apple Continuous Squircle masking, multi-fill stacks, inside/center/outside strokes,
+ * true contour-accurate INNER_SHADOW, DROP_SHADOW, LAYER_BLUR, BACKGROUND_BLUR, and NOISE,
+ * then renders a crisp 1024x1024 transparent RGBA PNG via headless Chrome/Chromium.
+ * Optionally exports an Apple Icon Composer `.icon/` bundle (`--composer <App.icon>`).
  *
  * Usage:
- *   node scripts/render-icon.mjs <spec.icon.json> --out <output.png> [--html <preview.html>] [--size 1024]
+ *   node scripts/render-icon.mjs <spec.icon.json> --out <icon.png> [--html <preview.html>] [--composer <App.icon>] [--size 1024]
  */
 
 import { execFileSync } from "node:child_process";
@@ -28,7 +29,7 @@ const CHROME_CANDIDATES = [
 
 /**
  * Exact 1024x1024 Apple Continuous Squircle path (diagonal inset 78px = 7.62%,
- * straight edge tangent at 324px, superellipse n ≈ 4.4).
+ * straight tangent at 324px, superellipse n ≈ 4.4).
  */
 export const APPLE_SQUIRCLE_PATH_1024 =
   "M 324 0 L 700 0 C 834 0 893 25 946 78 C 999 131 1024 190 1024 324 " +
@@ -36,14 +37,15 @@ export const APPLE_SQUIRCLE_PATH_1024 =
   "L 324 1024 C 190 1024 131 999 78 946 C 25 893 0 834 0 700 " +
   "L 0 324 C 0 190 25 131 78 78 C 131 25 190 0 324 0 Z";
 
-/**
- * Scale the canonical 1024x1024 Apple Continuous Squircle into an inset box [inset, 1024-inset].
- */
 export function buildAppleSquirclePath(canvas = 1024, inset = 0) {
-  const size = canvas - inset * 2;
-  const s = size / 1024;
-  const tx = (v) => (inset + v * s).toFixed(2);
-  const ty = (v) => (inset + v * s).toFixed(2);
+  return buildSquircleRectPath(inset, inset, canvas - inset * 2, canvas - inset * 2);
+}
+
+export function buildSquircleRectPath(x, y, width, height) {
+  const sx = width / 1024;
+  const sy = height / 1024;
+  const tx = (v) => (x + v * sx).toFixed(2);
+  const ty = (v) => (y + v * sy).toFixed(2);
   return [
     `M ${tx(324)} ${ty(0)} L ${tx(700)} ${ty(0)}`,
     `C ${tx(834)} ${ty(0)} ${tx(893)} ${ty(25)} ${tx(946)} ${ty(78)}`,
@@ -74,23 +76,6 @@ function findChrome() {
   return null;
 }
 
-function cssBackground(fill) {
-  if (!fill) return "transparent";
-  if (typeof fill === "string") return fill;
-  if (fill.type === "linear-gradient") {
-    const angle = fill.angle ?? 180;
-    const stops = (fill.stops || []).map((s) => `${s.color} ${s.offset}`).join(", ");
-    return `linear-gradient(${angle}deg, ${stops})`;
-  }
-  if (fill.type === "radial-gradient") {
-    const cx = fill.cx ?? "50%";
-    const cy = fill.cy ?? "50%";
-    const stops = (fill.stops || []).map((s) => `${s.color} ${s.offset}`).join(", ");
-    return `radial-gradient(circle at ${cx} ${cy}, ${stops})`;
-  }
-  return "transparent";
-}
-
 function escapeHtml(str) {
   return String(str)
     .replace(/&/g, "&amp;")
@@ -99,24 +84,335 @@ function escapeHtml(str) {
     .replace(/"/g, "&quot;");
 }
 
+function parseColorAlpha(colorStr) {
+  if (!colorStr) return { color: "#000000", opacity: 1 };
+  const m = String(colorStr).match(/^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)$/i);
+  if (m) {
+    return {
+      color: `rgb(${m[1]}, ${m[2]}, ${m[3]})`,
+      opacity: m[4] !== undefined ? Number(m[4]) : 1,
+    };
+  }
+  return { color: colorStr, opacity: 1 };
+}
+
+function formatOffset(offset) {
+  if (typeof offset === "number") return `${(offset * 100).toFixed(1)}%`;
+  return String(offset);
+}
+
+function fillToCss(fill) {
+  if (!fill) return "transparent";
+  if (typeof fill === "string") return fill;
+  if (fill.type === "SOLID") return fill.color || "transparent";
+  if (fill.type === "GRADIENT_LINEAR") {
+    const angle = fill.angle ?? 180;
+    const stops = (fill.stops || []).map((s) => `${s.color} ${formatOffset(s.offset)}`).join(", ");
+    return `linear-gradient(${angle}deg, ${stops})`;
+  }
+  if (fill.type === "GRADIENT_RADIAL") {
+    const cx = typeof fill.cx === "number" ? `${(fill.cx * 100).toFixed(1)}%` : fill.cx || "50%";
+    const cy = typeof fill.cy === "number" ? `${(fill.cy * 100).toFixed(1)}%` : fill.cy || "50%";
+    const stops = (fill.stops || []).map((s) => `${s.color} ${formatOffset(s.offset)}`).join(", ");
+    return `radial-gradient(circle at ${cx} ${cy}, ${stops})`;
+  }
+  if (fill.type === "GRADIENT_ANGULAR") {
+    const from = fill.fromAngle ?? 0;
+    const cx = typeof fill.cx === "number" ? `${(fill.cx * 100).toFixed(1)}%` : fill.cx || "50%";
+    const cy = typeof fill.cy === "number" ? `${(fill.cy * 100).toFixed(1)}%` : fill.cy || "50%";
+    const stops = (fill.stops || []).map((s) => `${s.color} ${formatOffset(s.offset)}`).join(", ");
+    return `conic-gradient(from ${from}deg at ${cx} ${cy}, ${stops})`;
+  }
+  return "transparent";
+}
+
+function buildSvgFillDef(fill, id) {
+  if (!fill || fill.type === "SOLID") return { def: "", ref: fill?.color || "none" };
+  if (fill.type === "GRADIENT_LINEAR") {
+    const rad = (((fill.angle ?? 180) - 90) * Math.PI) / 180;
+    const x1 = (0.5 - Math.cos(rad) * 0.5) * 100;
+    const y1 = (0.5 - Math.sin(rad) * 0.5) * 100;
+    const x2 = (0.5 + Math.cos(rad) * 0.5) * 100;
+    const y2 = (0.5 + Math.sin(rad) * 0.5) * 100;
+    const stops = (fill.stops || [])
+      .map((s) => {
+        const p = parseColorAlpha(s.color);
+        return `<stop offset="${formatOffset(s.offset)}" stop-color="${p.color}" stop-opacity="${p.opacity}" />`;
+      })
+      .join("");
+    return {
+      def: `<linearGradient id="${id}" x1="${x1.toFixed(1)}%" y1="${y1.toFixed(1)}%" x2="${x2.toFixed(1)}%" y2="${y2.toFixed(1)}%">${stops}</linearGradient>`,
+      ref: `url(#${id})`,
+    };
+  }
+  if (fill.type === "GRADIENT_RADIAL") {
+    const cx = typeof fill.cx === "number" ? `${(fill.cx * 100).toFixed(1)}%` : fill.cx || "50%";
+    const cy = typeof fill.cy === "number" ? `${(fill.cy * 100).toFixed(1)}%` : fill.cy || "50%";
+    const r = typeof fill.r === "number" ? `${(fill.r * 100).toFixed(1)}%` : fill.r || "50%";
+    const stops = (fill.stops || [])
+      .map((s) => {
+        const p = parseColorAlpha(s.color);
+        return `<stop offset="${formatOffset(s.offset)}" stop-color="${p.color}" stop-opacity="${p.opacity}" />`;
+      })
+      .join("");
+    return {
+      def: `<radialGradient id="${id}" cx="${cx}" cy="${cy}" r="${r}">${stops}</radialGradient>`,
+      ref: `url(#${id})`,
+    };
+  }
+  return { def: "", ref: "none" };
+}
+
+function shapeGeometrySvg(node) {
+  const x = node.x ?? 0;
+  const y = node.y ?? 0;
+  const w = node.width ?? 1024;
+  const h = node.height ?? 1024;
+  if (node.type === "path") {
+    return `<path d="${node.d || ""}" fill-rule="${node.fillRule || "nonzero"}" />`;
+  }
+  if (node.type === "squircle") {
+    return `<path d="${buildSquircleRectPath(x, y, w, h)}" />`;
+  }
+  if (node.type === "ellipse") {
+    const cx = node.cx ?? x + w / 2;
+    const cy = node.cy ?? y + h / 2;
+    const rx = node.rx ?? w / 2;
+    const ry = node.ry ?? h / 2;
+    return `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" />`;
+  }
+  // rect
+  const r = Array.isArray(node.cornerRadius) ? node.cornerRadius[0] : node.cornerRadius ?? 0;
+  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" ry="${r}" />`;
+}
+
 /**
- * Compile a declarative `.icon.json` layer-stack spec into a self-contained HTML document.
+ * Render a single Figma-schema node (and its children) into HTML/SVG markup.
+ */
+function renderNode(node, canvas, uidRef) {
+  if (!node || node.visible === false) return "";
+  const uid = () => `v${++uidRef.count}`;
+
+  const opacity = node.opacity ?? 1;
+  const blendMode = node.blendMode || "normal";
+  const rotation = node.rotation ?? 0;
+  const effects = Array.isArray(node.effects) ? node.effects : [];
+  const fills = Array.isArray(node.fills) ? node.fills : [];
+  const strokes = Array.isArray(node.strokes) ? node.strokes : [];
+
+  const dropShadows = effects.filter((e) => e && e.type === "DROP_SHADOW" && e.visible !== false);
+  const innerShadows = effects.filter((e) => e && e.type === "INNER_SHADOW" && e.visible !== false);
+  const layerBlurs = effects.filter((e) => e && e.type === "LAYER_BLUR" && e.visible !== false);
+  const bgBlurs = effects.filter((e) => e && e.type === "BACKGROUND_BLUR" && e.visible !== false);
+  const noises = effects.filter((e) => e && e.type === "NOISE" && e.visible !== false);
+
+  const filterParts = [];
+  for (const b of layerBlurs) {
+    filterParts.push(`blur(${((b.radius ?? 8) / 2).toFixed(2)}px)`);
+  }
+  for (const ds of dropShadows) {
+    filterParts.push(`drop-shadow(${ds.x ?? 0}px ${ds.y ?? 8}px ${((ds.blur ?? 12) / 2).toFixed(2)}px ${ds.color || "rgba(0,0,0,0.25)"})`);
+  }
+  const wrapperFilter = filterParts.length ? `filter:${filterParts.join(" ")};` : "";
+  const wrapperTransform = rotation ? `transform:rotate(${rotation}deg);` : "";
+  const wrapperStyle = `opacity:${opacity}; mix-blend-mode:${blendMode}; ${wrapperFilter} ${wrapperTransform}`;
+
+  if (node.type === "group") {
+    const children = Array.isArray(node.children) ? node.children : [];
+    // Handle Figma mask group: if first child has isMask: true, clip subsequent siblings by it
+    const maskIdx = children.findIndex((c) => c && c.isMask === true);
+    let inner = "";
+    let extraDefs = "";
+    let clipCss = "";
+
+    if (maskIdx !== -1) {
+      const maskNode = children[maskIdx];
+      const clipId = `mask-${uid()}`;
+      extraDefs = `<svg width="0" height="0" style="position:absolute"><defs><clipPath id="${clipId}" clipPathUnits="userSpaceOnUse">${shapeGeometrySvg(maskNode)}</clipPath></defs></svg>`;
+      clipCss = `clip-path:url(#${clipId}); -webkit-clip-path:url(#${clipId});`;
+      const before = children.slice(0, maskIdx).map((c) => renderNode(c, canvas, uidRef)).join("\n");
+      const masked = children.slice(maskIdx).map((c) => renderNode({ ...c, isMask: false }, canvas, uidRef)).join("\n");
+      inner = `${before}${extraDefs}<div class="node-layer" style="${clipCss}">${masked}</div>`;
+    } else {
+      inner = children.map((c) => renderNode(c, canvas, uidRef)).join("\n");
+    }
+
+    const gx = node.x ?? 0;
+    const gy = node.y ?? 0;
+    const gw = node.width ?? canvas;
+    const gh = node.height ?? canvas;
+    const clipOverflow = node.clipContent ? `overflow:hidden; left:${gx}px; top:${gy}px; width:${gw}px; height:${gh}px;` : "";
+    return `<div class="node-layer" style="${clipOverflow} ${wrapperStyle}">${inner}</div>`;
+  }
+
+  if (node.type === "text") {
+    const x = node.x ?? 0;
+    const y = node.y ?? 0;
+    const w = node.width ?? canvas;
+    const h = node.height ?? canvas;
+    const color = fills[0]?.color || "#FFFFFF";
+    const fontFamily = node.fontFamily || '"SF Pro Display", -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
+    return `<div class="node-text" style="
+      left:${x}px; top:${y}px; width:${w}px; height:${h}px;
+      font-family:${fontFamily};
+      font-size:${node.fontSize ?? 420}px;
+      font-weight:${node.fontWeight ?? 700};
+      letter-spacing:${node.letterSpacing ?? "-0.03em"};
+      color:${color};
+      ${wrapperStyle}
+    ">${escapeHtml(node.content || "")}</div>`;
+  }
+
+  // Geometric nodes: rect, squircle, ellipse, path
+  const isBoxWithBgBlur = (node.type === "rect" || node.type === "squircle" || node.type === "ellipse") && bgBlurs.length > 0;
+  if (isBoxWithBgBlur) {
+    const x = node.x ?? 0;
+    const y = node.y ?? 0;
+    const w = node.width ?? canvas;
+    const h = node.height ?? canvas;
+    const bgBlur = bgBlurs[bgBlurs.length - 1];
+    const br =
+      node.type === "ellipse"
+        ? "50%"
+        : Array.isArray(node.cornerRadius)
+        ? node.cornerRadius.map((v) => `${v}px`).join(" ")
+        : `${node.cornerRadius ?? 0}px`;
+
+    const bgLayers = fills.map((f) => {
+      const fOp = f.opacity ?? 1;
+      const fBm = f.blendMode || "normal";
+      return `<div style="position:absolute;inset:0;background:${fillToCss(f)};opacity:${fOp};mix-blend-mode:${fBm};"></div>`;
+    });
+
+    const boxShadows = [
+      ...dropShadows.map((s) => `${s.x ?? 0}px ${s.y ?? 8}px ${s.blur ?? 16}px ${s.spread ?? 0}px ${s.color || "rgba(0,0,0,0.25)"}`),
+      ...innerShadows.map((s) => `inset ${s.x ?? 0}px ${s.y ?? 4}px ${s.blur ?? 12}px ${s.spread ?? 0}px ${s.color || "rgba(255,255,255,0.3)"}`),
+    ];
+    const stroke = strokes[0];
+    const borderCss = stroke ? `border:${stroke.width ?? 1.5}px solid ${stroke.color || "rgba(255,255,255,0.35)"};` : "";
+    const clipSquircleId = node.type === "squircle" ? `sq-${uid()}` : null;
+    const sqDefs = clipSquircleId
+      ? `<svg width="0" height="0" style="position:absolute"><defs><clipPath id="${clipSquircleId}" clipPathUnits="userSpaceOnUse"><path d="${buildSquircleRectPath(0, 0, w, h)}" /></clipPath></defs></svg>`
+      : "";
+    const sqClip = clipSquircleId ? `clip-path:url(#${clipSquircleId});` : `border-radius:${br};`;
+
+    return `${sqDefs}<div class="node-glass" style="
+      left:${x}px; top:${y}px; width:${w}px; height:${h}px;
+      ${sqClip}
+      ${borderCss}
+      box-shadow:${boxShadows.length ? boxShadows.join(", ") : "none"};
+      backdrop-filter:blur(${((bgBlur.radius ?? 24) / 2).toFixed(2)}px) saturate(${bgBlur.saturate ?? 135}%);
+      -webkit-backdrop-filter:blur(${((bgBlur.radius ?? 24) / 2).toFixed(2)}px) saturate(${bgBlur.saturate ?? 135}%);
+      opacity:${opacity}; mix-blend-mode:${blendMode}; ${wrapperTransform}
+    ">${bgLayers.join("")}</div>`;
+  }
+
+  // Precision SVG vector rendering (supports exact contour INNER_SHADOW, multi-fill stack, inside/center/outside strokes, clipped NOISE)
+  const defs = [];
+  const body = [];
+  const shapeId = `sh-${uid()}`;
+  const clipId = `cl-${uid()}`;
+  const geomMarkup = shapeGeometrySvg(node).replace(/^<(\w+)/, `<$1 id="${shapeId}"`);
+  defs.push(geomMarkup);
+  defs.push(`<clipPath id="${clipId}" clipPathUnits="userSpaceOnUse"><use href="#${shapeId}" /></clipPath>`);
+
+  // 1. Ordered fills[]
+  for (const fill of fills) {
+    if (fill.visible === false) continue;
+    const fId = `fl-${uid()}`;
+    const { def, ref } = buildSvgFillDef(fill, fId);
+    if (def) defs.push(def);
+    const fOp = fill.opacity ?? 1;
+    const fBm = fill.blendMode || "normal";
+    body.push(`<use href="#${shapeId}" fill="${ref}" fill-opacity="${fOp}" style="mix-blend-mode:${fBm}" />`);
+  }
+
+  // 2. Clipped NOISE effect(s)
+  for (const nz of noises) {
+    const nId = `nz-${uid()}`;
+    defs.push(
+      `<filter id="${nId}" x="0%" y="0%" width="100%" height="100%">` +
+        `<feTurbulence type="fractalNoise" baseFrequency="${nz.frequency ?? 0.9}" numOctaves="${nz.octaves ?? 3}" stitchTiles="stitch" />` +
+        `<feColorMatrix type="saturate" values="0" />` +
+        `</filter>`
+    );
+    body.push(
+      `<rect x="0" y="0" width="${canvas}" height="${canvas}" filter="url(#${nId})" clip-path="url(#${clipId})" opacity="${nz.opacity ?? 0.045}" style="mix-blend-mode:${nz.blendMode || "overlay"}" />`
+    );
+  }
+
+  // 3. True contour-accurate Figma INNER_SHADOW effect(s)
+  for (const is of innerShadows) {
+    const isId = `is-${uid()}`;
+    const col = parseColorAlpha(is.color || "rgba(0,0,0,0.25)");
+    const stdDev = ((is.blur ?? 16) / 2).toFixed(2);
+    const spread = Number(is.spread ?? 0);
+    const morph =
+      spread > 0
+        ? `<feMorphology operator="erode" radius="${spread}" in="SourceAlpha" result="morphed" />`
+        : spread < 0
+        ? `<feMorphology operator="dilate" radius="${Math.abs(spread)}" in="SourceAlpha" result="morphed" />`
+        : "";
+    const alphaIn = spread !== 0 ? "morphed" : "SourceAlpha";
+    defs.push(
+      `<filter id="${isId}" x="-25%" y="-25%" width="150%" height="150%">` +
+        morph +
+        `<feComponentTransfer in="${alphaIn}" result="inv"><feFuncA type="table" tableValues="1 0" /></feComponentTransfer>` +
+        `<feGaussianBlur in="inv" stdDeviation="${stdDev}" result="blurred" />` +
+        `<feOffset in="blurred" dx="${is.x ?? 0}" dy="${is.y ?? 0}" result="shifted" />` +
+        `<feFlood flood-color="${col.color}" flood-opacity="${col.opacity}" result="flood" />` +
+        `<feComposite in="flood" in2="shifted" operator="in" result="colored" />` +
+        `<feComposite in="colored" in2="SourceAlpha" operator="in" />` +
+        `</filter>`
+    );
+    body.push(
+      `<use href="#${shapeId}" fill="#000000" filter="url(#${isId})" style="mix-blend-mode:${is.blendMode || "normal"}" />`
+    );
+  }
+
+  // 4. Strokes[] with Figma inside/center/outside alignment
+  for (const st of strokes) {
+    if (st.visible === false) continue;
+    const align = st.align || "inside";
+    const width = st.width ?? 1.5;
+    const stOp = st.opacity ?? 1;
+    let strokeRef = st.color || "#000000";
+    if (st.gradient) {
+      const sgId = `sg-${uid()}`;
+      const { def, ref } = buildSvgFillDef(st.gradient, sgId);
+      if (def) defs.push(def);
+      strokeRef = ref;
+    }
+    if (align === "inside") {
+      // Double width + clip to shape interior = exact Figma inside stroke
+      body.push(
+        `<use href="#${shapeId}" fill="none" stroke="${strokeRef}" stroke-width="${width * 2}" stroke-opacity="${stOp}" clip-path="url(#${clipId})" />`
+      );
+    } else {
+      body.push(
+        `<use href="#${shapeId}" fill="none" stroke="${strokeRef}" stroke-width="${width}" stroke-opacity="${stOp}" />`
+      );
+    }
+  }
+
+  return `<svg class="node-svg" viewBox="0 0 ${canvas} ${canvas}" width="${canvas}" height="${canvas}" style="${wrapperStyle}">
+    <defs>${defs.join("")}</defs>
+    ${body.join("\n")}
+  </svg>`;
+}
+
+/**
+ * Compile a Figma-faithful `schemaVersion: "2.0"` `.icon.json` tree into HTML.
  */
 export function compileIconHtml(spec) {
   const canvas = Number(spec.canvas || 1024);
-  const layers = spec.layers || {};
-  const mask = layers.mask || { shape: "apple-squircle", inset: 0 };
-  const base = layers.base || {};
-  const plate = layers.plate || { enabled: false };
-  const symbol = layers.symbol || { enabled: false };
-  const accents = Array.isArray(layers.accents) ? layers.accents : [];
-
+  const mask = spec.mask || { shape: "apple-squircle", inset: 0 };
   const inset = Number(mask.inset || 0);
   const maskPath = buildAppleSquirclePath(canvas, inset);
 
   let clipCss = "none";
   if (mask.shape === "apple-squircle") {
-    clipCss = "url(#vint-mask-clip)";
+    clipCss = "url(#vint-root-mask)";
   } else if (mask.shape === "rounded-rect") {
     const rx = mask.rx ?? Math.round((canvas - inset * 2) * 0.224);
     clipCss = `inset(${inset}px round ${rx}px)`;
@@ -124,134 +420,9 @@ export function compileIconHtml(spec) {
     clipCss = `circle(${(canvas - inset * 2) / 2}px at 50% 50%)`;
   }
 
-  // Layer 1: Base surface + optional sheen + optional noise + optional rim bevel
-  const baseBg = cssBackground(base.fill);
-  const sheen = base.sheen && base.sheen.enabled ? base.sheen : null;
-  const sheenBg = sheen
-    ? `radial-gradient(circle at ${sheen.cx || "72%"} ${sheen.cy || "18%"}, ${sheen.color || "#FFFFFF"} 0%, transparent ${sheen.r || "62%"})`
-    : null;
-
-  const noise = base.noise && base.noise.enabled ? base.noise : null;
-  const rim = base.rimBevel && base.rimBevel.enabled ? base.rimBevel : null;
-  const rimStrokePath = buildAppleSquirclePath(canvas, inset + (rim ? (rim.width || 6) / 2 : 3));
-
-  // Optional background SVG layer (sits under frosted glass plates so backdrop-filter refracts it)
-  const baseOverlaySvg = base.overlaySvg || "";
-
-  // Layer 2: Midground Plate (card / capsule / frosted glass)
-  let plateHtml = "";
-  if (plate && plate.enabled) {
-    const px = plate.x ?? 202;
-    const py = plate.y ?? 202;
-    const pw = plate.width ?? 620;
-    const ph = plate.height ?? 620;
-    const prx = plate.shape === "circle" ? Math.max(pw, ph) / 2 : plate.shape === "capsule" ? Math.min(pw, ph) / 2 : plate.rx ?? 116;
-    const pBg = cssBackground(plate.fill);
-    const glass = plate.glass && plate.glass.enabled ? plate.glass : null;
-    const pBackdrop = glass ? `blur(${glass.blur ?? 24}px) saturate(${glass.saturate ?? 140}%)` : "none";
-    const pBorder = glass
-      ? `${glass.borderWidth ?? 2.5}px solid ${glass.borderColor || "rgba(255,255,255,0.55)"}`
-      : plate.border || "none";
-    const shadowParts = [];
-    if (plate.shadow) {
-      const s = plate.shadow;
-      shadowParts.push(`${s.dx ?? 0}px ${s.dy ?? 24}px ${s.blur ?? 48}px ${s.spread ?? 0}px ${s.color || "rgba(0,0,0,0.3)"}`);
-    }
-    if (plate.innerShadow) shadowParts.push(plate.innerShadow);
-    const pShadow = shadowParts.length ? shadowParts.join(", ") : "none";
-
-    plateHtml = `
-      <div class="layer-plate" style="
-        left:${px}px; top:${py}px; width:${pw}px; height:${ph}px;
-        border-radius:${prx}px;
-        background:${pBg};
-        border:${pBorder};
-        box-shadow:${pShadow};
-        backdrop-filter:${pBackdrop};
-        -webkit-backdrop-filter:${pBackdrop};
-      ">${plate.svg ? `<svg viewBox="0 0 ${pw} ${ph}" width="${pw}" height="${ph}" style="display:block">${plate.svg}</svg>` : ""}</div>`;
-  }
-
-  // Layer 3: Foreground Symbol (SVG boolean paths or geometric monogram text)
-  let symbolHtml = "";
-  if (symbol && symbol.enabled !== false) {
-    const symFilterParts = [];
-    if (symbol.shadow) {
-      const s = symbol.shadow;
-      symFilterParts.push(`drop-shadow(${s.dx ?? 0}px ${s.dy ?? 16}px ${s.blur ?? 18}px ${s.color || "rgba(0,0,0,0.34)"})`);
-    }
-    const symFilter = symFilterParts.length ? symFilterParts.join(" ") : "none";
-
-    if (symbol.mode === "text" && symbol.text) {
-      const t = symbol.text;
-      const fontSize = t.fontSize ?? 460;
-      const fontWeight = t.fontWeight ?? 800;
-      const letterSpacing = t.letterSpacing ?? "-0.04em";
-      const color = t.color ?? "#FFFFFF";
-      const fontFamily = t.fontFamily || '"SF Pro Display", -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
-      const tx = t.offsetX ?? 0;
-      const ty = t.offsetY ?? 0;
-      const textShadow = symbol.shadow
-        ? `${symbol.shadow.dx ?? 0}px ${symbol.shadow.dy ?? 16}px ${symbol.shadow.blur ?? 20}px ${symbol.shadow.color || "rgba(0,0,0,0.34)"}`
-        : "none";
-      symbolHtml = `
-        <div class="layer-symbol-text" style="
-          font-family:${fontFamily};
-          font-size:${fontSize}px;
-          font-weight:${fontWeight};
-          letter-spacing:${letterSpacing};
-          color:${color};
-          transform:translate(${tx}px, ${ty}px);
-          text-shadow:${textShadow};
-        ">${escapeHtml(t.content || "")}</div>`;
-    } else if (symbol.svg) {
-      symbolHtml = `
-        <svg class="layer-symbol-svg" viewBox="0 0 ${canvas} ${canvas}" width="${canvas}" height="${canvas}" style="filter:${symFilter};">
-          ${symbol.defs ? `<defs>${symbol.defs}</defs>` : ""}
-          ${symbol.svg}
-        </svg>`;
-    }
-  }
-
-  // Layer 4: Accents (glint dots, sparkles, specular overlays)
-  const accentHtml = accents
-    .filter((a) => a && a.enabled !== false)
-    .map((a, idx) => {
-      if (a.type === "glint") {
-        const x = a.x ?? 318;
-        const y = a.y ?? 318;
-        const r = a.r ?? 30;
-        const glowR = a.glowRadius ?? 52;
-        const dotColor = a.color || "#2563EB";
-        const glintColor = a.glintColor || "#FFFFFF";
-        const glowOpacity = a.glowOpacity ?? 0.95;
-        return `
-          <svg class="layer-accent" viewBox="0 0 ${canvas} ${canvas}" width="${canvas}" height="${canvas}">
-            <defs>
-              <radialGradient id="vint-glint-${idx}" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stop-color="${glintColor}" stop-opacity="${glowOpacity}" />
-                <stop offset="42%" stop-color="${glintColor}" stop-opacity="${(glowOpacity * 0.52).toFixed(2)}" />
-                <stop offset="100%" stop-color="${glintColor}" stop-opacity="0" />
-              </radialGradient>
-            </defs>
-            <circle cx="${x}" cy="${y}" r="${r}" fill="${dotColor}" />
-            <circle cx="${x + Math.round(r * 0.35)}" cy="${y + Math.round(r * 0.35)}" r="${glowR}" fill="url(#vint-glint-${idx})" />
-            <circle cx="${x + Math.round(r * 0.22)}" cy="${y + Math.round(r * 0.22)}" r="${Math.round(r * 0.52)}" fill="${glintColor}" />
-          </svg>`;
-      }
-      if (a.type === "svg" && a.svg) {
-        const filter = a.shadow
-          ? `drop-shadow(${a.shadow.dx ?? 0}px ${a.shadow.dy ?? 8}px ${a.shadow.blur ?? 14}px ${a.shadow.color || "rgba(0,0,0,0.28)"})`
-          : "none";
-        return `
-          <svg class="layer-accent" viewBox="0 0 ${canvas} ${canvas}" width="${canvas}" height="${canvas}" style="filter:${filter};">
-            ${a.defs ? `<defs>${a.defs}</defs>` : ""}
-            ${a.svg}
-          </svg>`;
-      }
-      return "";
-    })
-    .join("\n");
+  const uidRef = { count: 0 };
+  const children = Array.isArray(spec.children) ? spec.children : [];
+  const renderedChildren = children.map((child) => renderNode(child, canvas, uidRef)).join("\n");
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -260,108 +431,126 @@ export function compileIconHtml(spec) {
 <title>${escapeHtml(spec.name || "vint-icon")}</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  html, body {
-    width: ${canvas}px;
-    height: ${canvas}px;
-    background: transparent;
-    overflow: hidden;
-  }
-  .stage {
-    position: relative;
-    width: ${canvas}px;
-    height: ${canvas}px;
-    background: transparent;
-  }
-  .masked-root {
+  html, body { width: ${canvas}px; height: ${canvas}px; background: transparent; overflow: hidden; }
+  .root-mask {
     position: relative;
     width: ${canvas}px;
     height: ${canvas}px;
     clip-path: ${clipCss};
     -webkit-clip-path: ${clipCss};
-    background: ${baseBg};
+    background: transparent;
   }
-  .layer-sheen, .layer-noise, .layer-overlay-svg, .layer-rim, .layer-symbol-svg, .layer-accent {
-    position: absolute;
-    inset: 0;
-    width: ${canvas}px;
-    height: ${canvas}px;
-    pointer-events: none;
-  }
-  .layer-plate {
-    position: absolute;
-    overflow: hidden;
-  }
-  .layer-symbol-text {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    line-height: 1;
-    user-select: none;
-  }
+  .node-layer, .node-svg { position: absolute; inset: 0; width: ${canvas}px; height: ${canvas}px; pointer-events: none; }
+  .node-glass { position: absolute; overflow: hidden; }
+  .node-text { position: absolute; display: flex; align-items: center; justify-content: center; line-height: 1; user-select: none; }
 </style>
 </head>
 <body>
-<div class="stage">
   <svg width="0" height="0" style="position:absolute">
     <defs>
-      <clipPath id="vint-mask-clip" clipPathUnits="userSpaceOnUse">
+      <clipPath id="vint-root-mask" clipPathUnits="userSpaceOnUse">
         <path d="${maskPath}" />
       </clipPath>
-      ${
-        noise
-          ? `<filter id="vint-noise-filter" x="0%" y="0%" width="100%" height="100%">
-        <feTurbulence type="fractalNoise" baseFrequency="${noise.frequency ?? 0.85}" numOctaves="${noise.octaves ?? 3}" stitchTiles="stitch" />
-        <feColorMatrix type="saturate" values="0" />
-      </filter>`
-          : ""
-      }
     </defs>
   </svg>
-
-  <div class="masked-root" style="${rim && rim.innerShadow ? `box-shadow:${rim.innerShadow};` : ""}">
-    ${sheenBg ? `<div class="layer-sheen" style="background:${sheenBg}; opacity:${sheen.opacity ?? 0.14};"></div>` : ""}
-    ${baseOverlaySvg ? `<svg class="layer-overlay-svg" viewBox="0 0 ${canvas} ${canvas}" width="${canvas}" height="${canvas}">${baseOverlaySvg}</svg>` : ""}
-    ${
-      noise
-        ? `<svg class="layer-noise" viewBox="0 0 ${canvas} ${canvas}" width="${canvas}" height="${canvas}" style="opacity:${noise.opacity ?? 0.08}; mix-blend-mode:${noise.blendMode || "overlay"};">
-        <rect width="${canvas}" height="${canvas}" filter="url(#vint-noise-filter)" />
-      </svg>`
-        : ""
-    }
-    ${plateHtml}
-    ${symbolHtml}
-    ${accentHtml}
-    ${
-      rim
-        ? `<svg class="layer-rim" viewBox="0 0 ${canvas} ${canvas}" width="${canvas}" height="${canvas}">
-        <defs>
-          <linearGradient id="vint-rim-grad" x1="50%" y1="0%" x2="50%" y2="100%">
-            <stop offset="0%" stop-color="${rim.topColor || "rgba(255,255,255,0.32)"}" />
-            <stop offset="45%" stop-color="${rim.midColor || rim.bottomColor || "rgba(255,255,255,0.06)"}" />
-            <stop offset="100%" stop-color="${rim.bottomColor || "rgba(255,255,255,0.03)"}" />
-          </linearGradient>
-        </defs>
-        <path d="${rimStrokePath}" fill="none" stroke="url(#vint-rim-grad)" stroke-width="${rim.width ?? 6}" />
-      </svg>`
-        : ""
-    }
+  <div class="root-mask">
+    ${renderedChildren}
   </div>
-</div>
 </body>
 </html>
 `;
 }
 
+function hexToExtendedSrgb(hex) {
+  const m = String(hex || "#FFFFFF").trim().match(/^#([0-9a-f]{6})$/i);
+  if (!m) return "extended-srgb:1.00000,1.00000,1.00000,1.00000";
+  const r = (parseInt(m[1].slice(0, 2), 16) / 255).toFixed(5);
+  const g = (parseInt(m[1].slice(2, 4), 16) / 255).toFixed(5);
+  const b = (parseInt(m[1].slice(4, 6), 16) / 255).toFixed(5);
+  return `extended-srgb:${r},${g},${b},1.00000`;
+}
+
 /**
- * Render a `.icon.json` spec into a transparent RGBA PNG (and optional HTML file).
+ * Export an Apple Icon Composer `.icon/` bundle (`icon.json` + `Assets/*.svg`) from a v2 `.icon.json` tree.
+ * Keeps source SVG layers clean and unmasked so Apple Icon Composer can apply system Liquid Glass & appearances.
  */
-export function renderIcon({ specPath, outPng, outHtml = null, size = null }) {
-  const resolvedSpec = path.resolve(specPath);
-  if (!fs.existsSync(resolvedSpec)) {
-    throw new Error(`Icon spec not found: ${specPath}`);
+export function exportIconComposerBundle(spec, outBundleDir) {
+  const bundleDir = path.resolve(outBundleDir);
+  const assetsDir = path.join(bundleDir, "Assets");
+  fs.mkdirSync(assetsDir, { recursive: true });
+
+  const canvas = Number(spec.canvas || 1024);
+  const children = Array.isArray(spec.children) ? spec.children : [];
+
+  // Extract background fill from first full-bleed background node if present
+  let rootFill = { solid: "extended-srgb:0.12000,0.12000,0.13000,1.00000" };
+  let startIdx = 0;
+  const first = children[0];
+  if (first && (first.type === "rect" || first.type === "squircle") && (first.width ?? canvas) >= canvas && (first.height ?? canvas) >= canvas) {
+    const f0 = (first.fills || [])[0];
+    if (f0?.type === "SOLID") {
+      rootFill = { solid: hexToExtendedSrgb(f0.color) };
+      startIdx = 1;
+    } else if (f0?.type === "GRADIENT_LINEAR" && f0.stops?.length >= 2) {
+      rootFill = {
+        "linear-gradient": [
+          hexToExtendedSrgb(f0.stops[0].color),
+          hexToExtendedSrgb(f0.stops[f0.stops.length - 1].color),
+        ],
+      };
+      startIdx = 1;
+    }
   }
+
+  const layers = [];
+  let idx = 1;
+  for (const node of children.slice(startIdx)) {
+    if (!node || node.visible === false || node.type === "text" || node.type === "group") continue;
+    const slug = String(node.id || `layer-${idx}`).replace(/[^a-z0-9_-]/gi, "-").toLowerCase();
+    const fileName = `${String(idx).padStart(2, "0")}-${slug}.svg`;
+    const f0 = (node.fills || [])[0];
+    const fillAttr = f0?.type === "SOLID" ? f0.color : f0?.stops?.[0]?.color || "#FFFFFF";
+    const geom = shapeGeometrySvg(node).replace(/\/>$/, ` fill="${fillAttr}" />`);
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${canvas}" height="${canvas}" viewBox="0 0 ${canvas} ${canvas}">\n  ${geom}\n</svg>\n`;
+    fs.writeFileSync(path.join(assetsDir, fileName), svg, "utf8");
+    layers.push({
+      "image-name": fileName,
+      name: node.name || slug,
+      hidden: false,
+      position: { scale: 1, "translation-in-points": [0, 0] },
+    });
+    idx++;
+  }
+
+  const iconJson = {
+    "color-space-for-untagged-svg-colors": "display-p3",
+    fill: rootFill,
+    groups: [
+      {
+        "blend-mode": "normal",
+        hidden: false,
+        lighting: "individual",
+        name: spec.name || "foreground",
+        position: { scale: 1, "translation-in-points": [0, 0] },
+        layers,
+      },
+    ],
+    "supported-platforms": {
+      circles: ["watchOS"],
+      squares: "shared",
+    },
+  };
+
+  fs.writeFileSync(path.join(bundleDir, "icon.json"), JSON.stringify(iconJson, null, 2) + "\n", "utf8");
+  return { bundleDir, layers: layers.map((l) => l["image-name"]) };
+}
+
+/**
+ * Render a `.icon.json` spec to PNG (and optional HTML / Apple `.icon` bundle).
+ */
+export function renderIcon({ specPath, outPng, outHtml = null, composerDir = null, size = null }) {
+  const resolvedSpec = path.resolve(specPath);
+  if (!fs.existsSync(resolvedSpec)) throw new Error(`Icon spec not found: ${specPath}`);
   const spec = JSON.parse(fs.readFileSync(resolvedSpec, "utf8"));
   const canvas = Number(size || spec.canvas || 1024);
   const html = compileIconHtml({ ...spec, canvas });
@@ -372,15 +561,16 @@ export function renderIcon({ specPath, outPng, outHtml = null, size = null }) {
     fs.writeFileSync(htmlDest, html, "utf8");
   }
 
-  if (!outPng) {
-    return { htmlOnly: true, outHtml };
+  let composerRes = null;
+  if (composerDir) {
+    composerRes = exportIconComposerBundle(spec, composerDir);
   }
+
+  if (!outPng) return { htmlOnly: true, outHtml, composer: composerRes };
 
   const chrome = findChrome();
   if (!chrome) {
-    throw new Error(
-      "Headless Chrome/Chromium not found. Install Google Chrome or Chromium, or set CHROME_PATH to render layered .icon.json specs to PNG."
-    );
+    throw new Error("Headless Chrome/Chromium not found. Install Google Chrome/Chromium or set CHROME_PATH.");
   }
 
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "vint-icon-render-"));
@@ -404,7 +594,7 @@ export function renderIcon({ specPath, outPng, outHtml = null, size = null }) {
       ],
       { stdio: "ignore", timeout: 20000 }
     );
-    return { outPng: pngDest, outHtml: outHtml ? path.resolve(outHtml) : null, canvas };
+    return { outPng: pngDest, outHtml: outHtml ? path.resolve(outHtml) : null, composer: composerRes, canvas };
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
@@ -415,15 +605,19 @@ function main() {
   let specPath = null;
   let outPng = null;
   let outHtml = null;
+  let composerDir = null;
   let size = null;
 
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
     if (a === "--out" && args[i + 1]) outPng = args[++i];
     else if (a === "--html" && args[i + 1]) outHtml = args[++i];
+    else if (a === "--composer" && args[i + 1]) composerDir = args[++i];
     else if (a === "--size" && args[i + 1]) size = Number(args[++i]);
     else if (a === "-h" || a === "--help") {
-      console.log("Usage: node scripts/render-icon.mjs <spec.icon.json> --out <icon.png> [--html <preview.html>] [--size 1024]");
+      console.log(
+        "Usage: node scripts/render-icon.mjs <spec.icon.json> --out <icon.png> [--html <preview.html>] [--composer <App.icon>] [--size 1024]"
+      );
       process.exit(0);
     } else if (!a.startsWith("-")) {
       specPath = a;
@@ -431,17 +625,18 @@ function main() {
   }
 
   if (!specPath) {
-    console.error("Missing <spec.icon.json> argument. Run with --help for usage.");
+    console.error("Missing <spec.icon.json> argument.");
     process.exit(1);
   }
-  if (!outPng && !outHtml) {
+  if (!outPng && !outHtml && !composerDir) {
     outPng = specPath.replace(/\.icon\.json$/i, ".png");
   }
 
   try {
-    const res = renderIcon({ specPath, outPng, outHtml, size });
+    const res = renderIcon({ specPath, outPng, outHtml, composerDir, size });
     if (res.outPng) console.log(`RENDERED ${path.basename(specPath)} → ${outPng} (${res.canvas}×${res.canvas} RGBA)`);
     if (res.outHtml) console.log(`HTML     → ${outHtml}`);
+    if (res.composer) console.log(`COMPOSER → ${composerDir} (${res.composer.layers.length} SVG layer(s))`);
   } catch (err) {
     console.error(`ERROR: ${err.message}`);
     process.exit(1);

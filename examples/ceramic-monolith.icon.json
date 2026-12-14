@@ -1,0 +1,77 @@
+{
+  "schemaVersion": "2.0",
+  "kind": "app-icon",
+  "name": "ceramic-monolith",
+  "canvas": 1024,
+  "description": "Warm ceramic surface with feathered INNER_SHADOW bevel and zero foreground drop shadow—demonstrating pure negative-space geometry without shadow clutter.",
+  "mask": {
+    "shape": "apple-squircle",
+    "inset": 0
+  },
+  "children": [
+    {
+      "id": "ceramic-surface",
+      "name": "Ceramic Surface",
+      "type": "squircle",
+      "x": 0,
+      "y": 0,
+      "width": 1024,
+      "height": 1024,
+      "fills": [
+        {
+          "type": "GRADIENT_LINEAR",
+          "angle": 180,
+          "stops": [
+            { "offset": 0, "color": "#F7F7F5" },
+            { "offset": 1, "color": "#E6E6E1" }
+          ]
+        }
+      ],
+      "strokes": [
+        {
+          "color": "rgba(9, 9, 11, 0.08)",
+          "width": 1.5,
+          "align": "inside"
+        }
+      ],
+      "effects": [
+        {
+          "type": "NOISE",
+          "frequency": 0.95,
+          "octaves": 3,
+          "opacity": 0.035,
+          "blendMode": "multiply"
+        },
+        {
+          "type": "INNER_SHADOW",
+          "x": 0,
+          "y": 10,
+          "blur": 22,
+          "color": "rgba(255, 255, 255, 0.92)"
+        },
+        {
+          "type": "INNER_SHADOW",
+          "x": 0,
+          "y": -12,
+          "blur": 24,
+          "color": "rgba(9, 9, 11, 0.09)"
+        }
+      ]
+    },
+    {
+      "id": "symbol",
+      "name": "Monolith Mark",
+      "type": "path",
+      "fillRule": "evenodd",
+      "d": "M 512 204 A 308 308 0 1 0 512 820 A 308 308 0 1 0 512 204 Z M 512 344 A 168 168 0 1 1 350 556 L 512 512 L 512 344 Z",
+      "fills": [
+        {
+          "type": "SOLID",
+          "color": "#111113"
+        }
+      ],
+      "strokes": [],
+      "effects": []
+    }
+  ]
+}
