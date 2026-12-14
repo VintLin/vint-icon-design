@@ -3,7 +3,7 @@
   "kind": "app-icon",
   "name": "soft-acrylic",
   "canvas": 1024,
-  "description": "Clean light Apple squircle with a dedicated LAYER_BLUR ambient halo beneath a borderless translucent acrylic tile and a hardware optical glint.",
+  "description": "Clean light Apple squircle with directional bottom-right LAYER_BLUR colored shadow, calm uniform sky-blue acrylic card with soft top-right inner glow, and upper-left specular glint.",
   "mask": {
     "shape": "apple-squircle",
     "inset": 0
@@ -34,45 +34,45 @@
     },
     {
       "id": "ambient-halo",
-      "name": "Diffused Ambient Glow",
+      "name": "Directional Colored Ambient Shadow",
       "type": "rect",
-      "x": 216,
-      "y": 234,
-      "width": 600,
-      "height": 600,
-      "cornerRadius": 112,
-      "opacity": 0.36,
+      "x": 236,
+      "y": 244,
+      "width": 564,
+      "height": 564,
+      "cornerRadius": 108,
+      "opacity": 0.52,
       "fills": [
         {
           "type": "SOLID",
-          "color": "#3B82F6"
+          "color": "#4F95F8"
         }
       ],
       "strokes": [],
       "effects": [
         {
           "type": "LAYER_BLUR",
-          "radius": 68
+          "radius": 58
         }
       ]
     },
     {
       "id": "acrylic-tile",
-      "name": "Translucent Acrylic Tile",
+      "name": "Translucent Acrylic Card",
       "type": "rect",
-      "x": 212,
-      "y": 212,
-      "width": 600,
-      "height": 600,
-      "cornerRadius": 112,
+      "x": 224,
+      "y": 224,
+      "width": 564,
+      "height": 564,
+      "cornerRadius": 108,
       "fills": [
         {
           "type": "GRADIENT_LINEAR",
-          "angle": 150,
+          "angle": 145,
           "stops": [
-            { "offset": 0, "color": "#8DC7FF" },
-            { "offset": 0.55, "color": "#69AEFF" },
-            { "offset": 1, "color": "#4D97FA" }
+            { "offset": 0, "color": "#82BCFA" },
+            { "offset": 0.55, "color": "#7AB6F9" },
+            { "offset": 1, "color": "#6BA9F7" }
           ]
         }
       ],
@@ -80,17 +80,18 @@
       "effects": [
         {
           "type": "INNER_SHADOW",
-          "x": 0,
-          "y": 6,
+          "x": -4,
+          "y": 4,
           "blur": 16,
-          "color": "rgba(255, 255, 255, 0.52)"
+          "spread": 1,
+          "color": "rgba(255, 255, 255, 0.55)"
         },
         {
           "type": "INNER_SHADOW",
-          "x": 0,
-          "y": -8,
-          "blur": 18,
-          "color": "rgba(29, 78, 216, 0.16)"
+          "x": 4,
+          "y": -4,
+          "blur": 14,
+          "color": "rgba(59, 130, 246, 0.20)"
         }
       ]
     },
@@ -100,12 +101,12 @@
       "type": "ellipse",
       "cx": 318,
       "cy": 318,
-      "rx": 28,
-      "ry": 28,
+      "rx": 26,
+      "ry": 26,
       "fills": [
         {
           "type": "SOLID",
-          "color": "#2563EB"
+          "color": "#2A6FF2"
         }
       ],
       "strokes": [],
@@ -115,11 +116,11 @@
       "id": "glint-halo",
       "name": "Specular Glint Halo",
       "type": "ellipse",
-      "cx": 330,
-      "cy": 330,
-      "rx": 32,
-      "ry": 32,
-      "opacity": 0.88,
+      "cx": 332,
+      "cy": 332,
+      "rx": 30,
+      "ry": 30,
+      "opacity": 0.92,
       "fills": [
         {
           "type": "SOLID",
@@ -130,7 +131,7 @@
       "effects": [
         {
           "type": "LAYER_BLUR",
-          "radius": 28
+          "radius": 24
         }
       ]
     },
@@ -138,10 +139,10 @@
       "id": "glint-core",
       "name": "Specular Pinpoint",
       "type": "ellipse",
-      "cx": 326,
-      "cy": 326,
-      "rx": 14,
-      "ry": 14,
+      "cx": 328,
+      "cy": 328,
+      "rx": 15,
+      "ry": 15,
       "fills": [
         {
           "type": "SOLID",

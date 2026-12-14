@@ -3,7 +3,7 @@
   "kind": "app-icon",
   "name": "ceramic-monolith",
   "canvas": 1024,
-  "description": "Warm ceramic surface with feathered INNER_SHADOW bevel and zero foreground drop shadow—demonstrating pure negative-space geometry without shadow clutter.",
+  "description": "Warm brushed ceramic Apple squircle with 360-degree soft white chamfer, calibrated micro-grain, and bold zero-shadow architectural mark.",
   "mask": {
     "shape": "apple-squircle",
     "inset": 0
@@ -20,10 +20,11 @@
       "fills": [
         {
           "type": "GRADIENT_LINEAR",
-          "angle": 180,
+          "angle": 195,
           "stops": [
-            { "offset": 0, "color": "#F7F7F5" },
-            { "offset": 1, "color": "#E6E6E1" }
+            { "offset": 0, "color": "#F9F9F7" },
+            { "offset": 0.55, "color": "#EEEEEA" },
+            { "offset": 1, "color": "#DFDFDA" }
           ]
         }
       ],
@@ -37,33 +38,35 @@
       "effects": [
         {
           "type": "NOISE",
-          "frequency": 0.95,
+          "frequency": 0.78,
           "octaves": 3,
-          "opacity": 0.035,
+          "contrast": 1.8,
+          "opacity": 0.06,
           "blendMode": "multiply"
         },
         {
           "type": "INNER_SHADOW",
           "x": 0,
-          "y": 10,
+          "y": 0,
           "blur": 22,
-          "color": "rgba(255, 255, 255, 0.92)"
+          "spread": 2,
+          "color": "rgba(255, 255, 255, 0.88)"
         },
         {
           "type": "INNER_SHADOW",
           "x": 0,
-          "y": -12,
-          "blur": 24,
-          "color": "rgba(9, 9, 11, 0.09)"
+          "y": 4,
+          "blur": 10,
+          "color": "rgba(255, 255, 255, 0.95)"
         }
       ]
     },
     {
       "id": "symbol",
-      "name": "Monolith Mark",
+      "name": "Architectural Split Ring",
       "type": "path",
       "fillRule": "evenodd",
-      "d": "M 512 204 A 308 308 0 1 0 512 820 A 308 308 0 1 0 512 204 Z M 512 344 A 168 168 0 1 1 350 556 L 512 512 L 512 344 Z",
+      "d": "M 512 184 A 328 328 0 1 0 512 840 A 328 328 0 1 0 512 184 Z M 512 332 A 180 180 0 1 1 340 564 A 14 14 0 0 1 350 546 L 498 504 A 14 14 0 0 0 508 490 V 346 A 14 14 0 0 1 512 332 Z",
       "fills": [
         {
           "type": "SOLID",

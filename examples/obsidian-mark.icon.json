@@ -3,7 +3,7 @@
   "kind": "app-icon",
   "name": "obsidian-mark",
   "canvas": 1024,
-  "description": "Anodized dark surface using feathered Figma INNER_SHADOW edge curvature and subtle noise—zero hard border strokes—paired with a bold geometric mark.",
+  "description": "Anodized dark surface with 10:1 gradient dynamic range, 360-degree Fresnel INNER_SHADOW chamfer + top specular rolloff, calibrated matte grain, and bold rounded-corner monogram.",
   "mask": {
     "shape": "apple-squircle",
     "inset": 0
@@ -20,23 +20,11 @@
       "fills": [
         {
           "type": "GRADIENT_LINEAR",
-          "angle": 208,
+          "angle": 212,
           "stops": [
-            { "offset": 0, "color": "#4C4C52" },
-            { "offset": 0.48, "color": "#222226" },
-            { "offset": 1, "color": "#0B0B0D" }
-          ]
-        },
-        {
-          "type": "GRADIENT_RADIAL",
-          "cx": 0.74,
-          "cy": 0.16,
-          "r": 0.58,
-          "opacity": 0.09,
-          "blendMode": "screen",
-          "stops": [
-            { "offset": 0, "color": "#FFFFFF" },
-            { "offset": 1, "color": "rgba(255, 255, 255, 0)" }
+            { "offset": 0, "color": "#5C5C60" },
+            { "offset": 0.45, "color": "#28282B" },
+            { "offset": 1, "color": "#060607" }
           ]
         }
       ],
@@ -44,48 +32,55 @@
       "effects": [
         {
           "type": "NOISE",
-          "frequency": 0.92,
+          "frequency": 0.72,
           "octaves": 3,
-          "opacity": 0.045,
+          "contrast": 2.4,
+          "opacity": 0.11,
           "blendMode": "overlay"
         },
         {
           "type": "INNER_SHADOW",
           "x": 0,
-          "y": 14,
-          "blur": 30,
-          "spread": 0,
-          "color": "rgba(255, 255, 255, 0.24)"
+          "y": 0,
+          "blur": 26,
+          "spread": 3,
+          "color": "rgba(255, 255, 255, 0.42)"
         },
         {
           "type": "INNER_SHADOW",
           "x": 0,
-          "y": -16,
-          "blur": 34,
-          "spread": 0,
-          "color": "rgba(0, 0, 0, 0.55)"
+          "y": 4,
+          "blur": 12,
+          "spread": 1,
+          "color": "rgba(255, 255, 255, 0.44)"
         }
       ]
     },
     {
       "id": "monogram",
-      "name": "Geometric Monogram",
+      "name": "Rounded Geometric Monogram",
       "type": "path",
-      "d": "M 264 256 H 760 V 392 H 408 V 452 H 760 V 768 H 264 V 632 H 616 V 572 H 264 Z",
+      "d": "M 224 216 H 800 A 16 16 0 0 1 816 232 V 376 A 16 16 0 0 1 800 392 H 416 A 14 14 0 0 0 402 406 V 442 A 14 14 0 0 0 416 456 H 800 A 16 16 0 0 1 816 472 V 792 A 16 16 0 0 1 800 808 H 224 A 16 16 0 0 1 208 792 V 648 A 16 16 0 0 1 224 632 H 608 A 14 14 0 0 0 622 618 V 582 A 14 14 0 0 0 608 568 H 224 A 16 16 0 0 1 208 552 V 232 A 16 16 0 0 1 224 216 Z",
       "fills": [
         {
           "type": "SOLID",
           "color": "#FFFFFF"
         }
       ],
-      "strokes": [],
+      "strokes": [
+        {
+          "color": "rgba(36, 36, 36, 0.45)",
+          "width": 1,
+          "align": "inside"
+        }
+      ],
       "effects": [
         {
           "type": "DROP_SHADOW",
-          "x": 6,
-          "y": 12,
-          "blur": 16,
-          "color": "rgba(0, 0, 0, 0.26)"
+          "x": 12,
+          "y": 14,
+          "blur": 18,
+          "color": "rgba(0, 0, 0, 0.34)"
         }
       ]
     }

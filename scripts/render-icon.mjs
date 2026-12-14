@@ -327,17 +327,24 @@ function renderNode(node, canvas, uidRef) {
     body.push(`<use href="#${shapeId}" fill="${ref}" fill-opacity="${fOp}" style="mix-blend-mode:${fBm}" />`);
   }
 
-  // 2. Clipped NOISE effect(s)
+  // 2. Clipped NOISE effect(s) with calibrated contrast
   for (const nz of noises) {
     const nId = `nz-${uid()}`;
+    const c = Number(nz.contrast ?? 1.8);
+    const intercept = ((1 - c) / 2).toFixed(3);
     defs.push(
       `<filter id="${nId}" x="0%" y="0%" width="100%" height="100%">` +
-        `<feTurbulence type="fractalNoise" baseFrequency="${nz.frequency ?? 0.9}" numOctaves="${nz.octaves ?? 3}" stitchTiles="stitch" />` +
+        `<feTurbulence type="fractalNoise" baseFrequency="${nz.frequency ?? 0.85}" numOctaves="${nz.octaves ?? 3}" stitchTiles="stitch" />` +
         `<feColorMatrix type="saturate" values="0" />` +
+        `<feComponentTransfer>` +
+        `<feFuncR type="linear" slope="${c}" intercept="${intercept}" />` +
+        `<feFuncG type="linear" slope="${c}" intercept="${intercept}" />` +
+        `<feFuncB type="linear" slope="${c}" intercept="${intercept}" />` +
+        `</feComponentTransfer>` +
         `</filter>`
     );
     body.push(
-      `<rect x="0" y="0" width="${canvas}" height="${canvas}" filter="url(#${nId})" clip-path="url(#${clipId})" opacity="${nz.opacity ?? 0.045}" style="mix-blend-mode:${nz.blendMode || "overlay"}" />`
+      `<rect x="0" y="0" width="${canvas}" height="${canvas}" filter="url(#${nId})" clip-path="url(#${clipId})" opacity="${nz.opacity ?? 0.06}" style="mix-blend-mode:${nz.blendMode || "overlay"}" />`
     );
   }
 

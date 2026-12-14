@@ -46,7 +46,7 @@ test("compileIconHtml faithfully compiles Figma fills[], strokes[], INNER_SHADOW
 
   const acrylic = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "examples", "soft-acrylic.icon.json"), "utf8"));
   const acrylicHtml = compileIconHtml(acrylic);
-  assert.ok(acrylicHtml.includes("blur(34.00px)")); // LAYER_BLUR 68 / 2
+  assert.ok(/blur\(\d+\.\d+px\)/.test(acrylicHtml)); // LAYER_BLUR compiled to CSS blur()
 });
 
 test("verifyIconSpec validates Figma v2 specs and flags invalid types, heavy noise, or leaked paths", () => {

@@ -14,12 +14,20 @@ Most AI-generated icons look cheap for two reasons: **indiscriminate effect stac
 
 ## 2. How to Avoid Cheap Styling (Per Effect)
 
-### Edge Catchlight: Use Soft `INNER_SHADOW`, Not Chunky Strokes
-- **Avoid**: `5–8px` solid or linear white outline strokes around a dark squircle—they read like cheap plastic stickers.
-- **Prefer**: Feathered **`INNER_SHADOW`** along the masked base surface:
-  - Top catchlight: `{ type: "INNER_SHADOW", x: 0, y: 12, blur: 28, spread: 0, color: "rgba(255, 255, 255, 0.22)" }`
-  - Bottom grounding: `{ type: "INNER_SHADOW", x: 0, y: -16, blur: 34, spread: 0, color: "rgba(0, 0, 0, 0.50)" }`
-  - If a hairline stroke is needed on a light ceramic icon for `#FFFFFF` background separation, keep it whisper-thin: `width: 1.5–2`, `color: "rgba(0, 0, 0, 0.08)"`, `align: "inside"`.
+### Edge Catchlight: 360° Fresnel `INNER_SHADOW` + Top Specular Rolloff (Never Dark Bottom Inner Shadows)
+- **Avoid**: `5–8px` solid white outline strokes around a dark squircle (reads like cheap plastic), OR adding a black bottom `INNER_SHADOW` on dark surfaces (kills physical 3D edge bounce light and flattens the icon).
+- **Prefer**: Stack two feathered **`INNER_SHADOW`** layers on the base `squircle` to match real machined/glass edge optics (calibrated to `170–225` top peak, `75–110` bottom bounce, `120–135` side Fresnel):
+  1. **360° Fresnel chamfer**: `{ type: "INNER_SHADOW", x: 0, y: 0, blur: 24–28, spread: 2–3, color: "rgba(255, 255, 255, 0.40–0.46)" }` — lights all four edges smoothly, creating genuine physical thickness on `#050505` dark docks.
+  2. **Top directional specular rolloff**: `{ type: "INNER_SHADOW", x: 0, y: 4, blur: 10–14, spread: 1, color: "rgba(255, 255, 255, 0.42–0.48)" }` — adds the sharp top-edge specular peak that falls off cleanly over the first `12–16px`.
+  - On light ceramic/white icons, pair a soft white 360° `INNER_SHADOW` with a whisper-thin `1.5px` inside stroke (`rgba(9, 9, 11, 0.06–0.08)`).
+
+### Dynamic Range & Surface Noise (`NOISE`)
+- **Surface gradient**: Dark anodized surfaces need a true **~10:1 luminance sweep** (e.g., `#5C5C60 → #28282B → #060607`); narrow grey-on-grey ranges read muddy and flat.
+- **Calibrated `NOISE`**: Set `frequency: 0.72–0.85`, `contrast: 2.0–2.4`, `opacity: 0.08–0.11`, `blendMode: "overlay"` on dark surfaces (`opacity: 0.05–0.06`, `multiply` on light ceramic) to hit tactile micro-grain without dirty static.
+
+### Foreground Geometry & Micro Corner Radius
+- **Generous scale**: Size bold primary marks to **`60%–68%`** of the `1024` canvas (`615–700px`)—timid undersized glyphs weaken dock presence.
+- **Consistent micro-radius (`12–16px`)**: Soften sharp boolean corners with `12–16px` radii and optionally add a `1px` inside stroke (`rgba(36, 36, 36, 0.35–0.45)`) on pure white glyphs so edges stay razor-crisp against bright gradient zones.
 
 ### Shadows: Restraint Over Heavy Black Blurs
 - **Avoid**: High-opacity black drop shadows (`rgba(0,0,0,0.45+)`) with huge offsets on flat geometric marks, or stacking multiple conflicting shadows.
