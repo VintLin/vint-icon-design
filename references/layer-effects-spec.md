@@ -11,18 +11,20 @@ To prevent AI-generated icons from slipping into muddy shadows, dark bottom inne
 ### Root `palette` (OKLCH perceptual ramp)
 | Field | Range / Values | Purpose |
 | :--- | :--- | :--- |
-| `hue` | `0–360` | Primary hue angle; neutral surfaces receive a whisper of `hue` so lighting temperature stays unified |
-| `chroma` | `0–0.24` | Gamut-safe perceptual saturation cap (prevents neon sRGB clashes and muddy dark ramps) |
-| `surface` | `"light-mist"` \| `"warm-paper"` \| `"tinted-satin"` \| `"dark-anodized"` | Calibrated base surface optical mode |
+| `hue` | `0–360` | Primary foreground accent hue; chromatic tones automatically apply **per-hue sweet-spot lightness compensation** and **analogous hue shift (±10°–14°)** to stay luminous and avoid muddy transitions |
+| `baseHue` | `0–360` (optional) | Independent undertone hue for tinted bases (`pastel-tint`, `tinted-satin`, `vivid-gradient`). Decouple `baseHue` from `hue` for cool-vs-warm contrast (e.g. cool silver-blue `235°` ↔ warm coral `22°`, or cool midnight slate `235°` ↔ warm amber `48°`); **never** pair warm peach/beige bases (`10–105°`) with green/cyan (`115–205°`) foregrounds |
+| `chroma` | `0–0.24` (`0.12–0.15` recommended) | Gamut-safe perceptual saturation cap with built-in sRGB gamut headroom (prevents single-channel hard clipping like `R=00` and avoids murky low-L industrial ramps) |
+| `surface` | `"light-mist"` \| `"warm-paper"` \| `"pastel-tint"` \| `"dark-anodized"` \| `"tinted-satin"` \| `"vivid-gradient"` | Calibrated base surface optical mode. **Primary near-white stages**: `light-mist` (pure cool off-white—best for green/cyan and colored `acrylic`), `warm-paper` (warm porcelain—best for neutral `ink` & cobalt/indigo), `pastel-tint` (near-white `L ~ 0.986 → 0.954` with ultra-subtle `baseHue` whisper). **Primary near-black stages**: `dark-anodized` (pure machined charcoal), `tinted-satin` (near-black `L ~ 0.35 → 0.13` with subtle `baseHue` undertone). **Opt-in full-color**: `vivid-gradient` (`L ~ 0.77 → 0.63`) |
 
 ### Node `material` block (replaces raw hand-written `fills[]`/`strokes[]`/`effects[]`)
 | Field | Values / Range | Compiled Optical Behavior |
 | :--- | :--- | :--- |
-| `type` | `"surface"` \| `"solid"` \| `"frosted-glass"` \| `"acrylic"` \| `"matte"` \| `"inner-glow"` \| `"concave"` | Selects the calibrated optical shader (`concave` renders a soft pressed dimple/indentation under top-left key light via `depth: 0.1–1.0`) |
-| `tone` | `"base"` \| `"accent"` \| `"accent-soft"` \| `"accent-deep"` \| `"white"` \| `"ink"` | Maps perceptually from `palette` (`hueShift: -45..45` optional) |
+| `type` | `"surface"` \| `"solid"` \| `"frosted-glass"` \| `"acrylic"` \| `"matte"` \| `"inner-glow"` \| `"concave"` | Selects the calibrated optical shader: `solid`/`matte` act as **heavy opaque anchors**, while `frosted-glass` (colorless glass—safe on any base) and `acrylic` (translucent tinted crystal at `0.54–0.70` opacity—use on neutral `light-mist`/`dark-anodized` bases to avoid alpha muddying) act as **light optical counterparts** (`concave` renders a soft pressed dimple via `depth: 0.1–1.0`) |
+| `tone` | `"base"` \| `"accent"` \| `"accent-soft"` \| `"accent-deep"` \| `"white"` \| `"ink"` | **Polarity- & purity-aware** mapping from `palette`: `ink` stays pure neutral/whisper-cool obsidian (`#26272B→#0E0F12`, never green/brown-tinted); on near-black dark bases, defaults to `"white"` and lifts chromatic tones (`accent-soft` `L 0.94→0.87`, `accent` `L 0.83→0.73`); on near-white light bases, defaults to `"ink"` while keeping chromatic `accent` in its luminous high-clarity sweet spot (`L 0.72→0.62`, never brick/chalkboard mud). Supports optional `hueShift: -45..45` |
 | `frost` | `0.0–1.0` | Calibrated `BACKGROUND_BLUR` + diagonal white→cool specular rim |
 | `grain` | `0.0–1.0` | Calibrated `NOISE` capped at `opacity <= 0.085` |
 | `innerGlow` | `0.0–1.0` | Calibrated 360° Fresnel + top specular rolloff (**never** dark bottom inner shadows) |
+| `depth` | `0.1–1.0` | Tactile recess depth for `concave` material (defaults to `0.65`) |
 | `elevation` | `"none"` \| `"subtle"` \| `"float"` | Hue-matched soft contact lift (**never** muddy black blur blobs) |
 
 Reserve raw Figma `fills[]` / `strokes[]` / `effects[]` (Sections 1–4 below) strictly for 1:1 replication of an existing Figma document.

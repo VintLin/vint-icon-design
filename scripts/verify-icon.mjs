@@ -215,10 +215,17 @@ export function verifyIconSpec(rawJson, { fileName = "icon.icon.json", parametri
     if (spec.palette) {
       const p = spec.palette;
       if (p.surface && !VALID_SURFACE_MODES.has(p.surface)) {
-        issues.push({ level: "error", code: "SPEC_INVALID_SURFACE", msg: `Invalid palette.surface "${p.surface}"` });
+        issues.push({
+          level: "error",
+          code: "SPEC_INVALID_SURFACE",
+          msg: `Invalid palette.surface "${p.surface}" (valid: ${[...VALID_SURFACE_MODES].join(", ")})`,
+        });
       }
       if (p.hue !== undefined && !Number.isFinite(Number(p.hue))) {
         issues.push({ level: "error", code: "SPEC_INVALID_HUE", msg: `palette.hue must be a number (0-360), got "${p.hue}"` });
+      }
+      if (p.baseHue !== undefined && !Number.isFinite(Number(p.baseHue))) {
+        issues.push({ level: "error", code: "SPEC_INVALID_BASE_HUE", msg: `palette.baseHue must be a number (0-360), got "${p.baseHue}"` });
       }
       if (p.chroma !== undefined && (Number(p.chroma) < 0 || Number(p.chroma) > 0.24)) {
         issues.push({ level: "error", code: "SPEC_CHROMA_OUT_OF_RANGE", msg: `palette.chroma=${p.chroma} exceeds calibrated OKLCH safe range [0, 0.24]` });
@@ -226,6 +233,7 @@ export function verifyIconSpec(rawJson, { fileName = "icon.icon.json", parametri
     }
 
     const usesParametric = Boolean(spec.palette) || parametricOnly;
+    const fgMaterials = [];
 
     const walk = (nodes) => {
       for (const n of nodes) {
@@ -246,7 +254,7 @@ export function verifyIconSpec(rawJson, { fileName = "icon.icon.json", parametri
           if (m.elevation !== undefined && !VALID_ELEVATIONS.has(m.elevation)) {
             issues.push({ level: "error", code: "SPEC_INVALID_ELEVATION", msg: `Invalid material.elevation "${m.elevation}" on "${label}"` });
           }
-          for (const slider of ["frost", "grain", "innerGlow"]) {
+          for (const slider of ["frost", "grain", "innerGlow", "depth"]) {
             if (m[slider] !== undefined) {
               const v = Number(m[slider]);
               if (!Number.isFinite(v) || v < 0 || v > 1) {
@@ -261,6 +269,7 @@ export function verifyIconSpec(rawJson, { fileName = "icon.icon.json", parametri
               msg: `Node "${label}" uses parametric material and must not hand-author raw effects[]`,
             });
           }
+          if (m.type !== "surface") fgMaterials.push({ label, material: m });
         } else if (usesParametric && n.type !== "group" && n.type !== "text") {
           issues.push({
             level: "error",
@@ -304,6 +313,90 @@ export function verifyIconSpec(rawJson, { fileName = "icon.icon.json", parametri
       }
     };
     walk(spec.children);
+
+    // Parametric craft discipline checks: chromatic tension (anti-monochrome tint clash) & visual weight contrast
+    if (usesParametric && fgMaterials.length > 0) {
+      const surface = spec.palette?.surface || "light-mist";
+      const isDarkBase = surface === "dark-anodized" || surface === "tinted-satin";
+      const fgHue = Number(spec.palette?.hue ?? 240);
+      const baseHue = spec.palette?.baseHue !== undefined ? Number(spec.palette.baseHue) : fgHue;
+
+      const normHue = (h) => ((h % 360) + 360) % 360;
+      const angleDiff = (a, b) => {
+        const d = Math.abs(normHue(a - b));
+        return d > 180 ? 360 - d : d;
+      };
+
+      const isChromaticTone = (tone) => tone === "accent" || tone === "accent-deep" || tone === "accent-soft";
+      const effBaseHue = surface === "warm-paper" ? 80 : surface === "light-mist" ? 250 : normHue(baseHue);
+      const isWarmTintedBase =
+        surface === "warm-paper" ||
+        (surface === "pastel-tint" && Number.isFinite(baseHue) && effBaseHue >= 10 && effBaseHue <= 105);
+
+      if (surface === "pastel-tint" && Number.isFinite(fgHue) && Number.isFinite(baseHue)) {
+        const hasSameHueFg = fgMaterials.some(({ material: m }) => {
+          const tone = m.tone || (isDarkBase ? "white" : "ink");
+          if (!isChromaticTone(tone)) return false;
+          const nodeHue = fgHue + Number(m.hueShift || 0);
+          return angleDiff(nodeHue, baseHue) < 25;
+        });
+        if (hasSameHueFg) {
+          issues.push({
+            level: "warn",
+            code: "SPEC_MONOCHROME_TINT_CLASH",
+            msg: 'pastel-tint base shares the same hue as its chromatic foreground (e.g. light green on dark green); use a neutral base (light-mist/warm-paper) or set a contrasting palette.baseHue (>= 30° apart)',
+          });
+        }
+      }
+
+      if (isWarmTintedBase && Number.isFinite(fgHue)) {
+        const hasGreenCyanFg = fgMaterials.some(({ material: m }) => {
+          const tone = m.tone || (isDarkBase ? "white" : "ink");
+          if (!isChromaticTone(tone)) return false;
+          const nh = normHue(fgHue + Number(m.hueShift || 0));
+          return nh >= 115 && nh <= 205;
+        });
+        if (hasGreenCyanFg) {
+          issues.push({
+            level: "warn",
+            code: "SPEC_WARM_BASE_GREEN_CLASH",
+            msg: "Warm-tinted base (warm-paper or warm pastel-tint) paired with green/cyan foreground causes simultaneous-contrast muddying; pair green/cyan with clean neutral cool-white (light-mist) or near-black (dark-anodized / cool tinted-satin)",
+          });
+        }
+      }
+
+      if ((surface === "warm-paper" || surface === "pastel-tint") && Number.isFinite(fgHue)) {
+        const hasMuddiedAcrylic = fgMaterials.some(({ material: m }) => {
+          if (m.type !== "acrylic") return false;
+          const tone = m.tone || (isDarkBase ? "white" : "ink");
+          if (!isChromaticTone(tone)) return false;
+          const nh = normHue(fgHue + Number(m.hueShift || 0));
+          return angleDiff(nh, effBaseHue) >= 45;
+        });
+        if (hasMuddiedAcrylic) {
+          issues.push({
+            level: "warn",
+            code: "SPEC_TINTED_BASE_ACRYLIC_MUD",
+            msg: "Translucent chromatic acrylic over an opposite-hue tinted base mixes toward muddy gray via alpha blending; place colored acrylic on a pure neutral base (light-mist / dark-anodized) or use colorless frosted-glass",
+          });
+        }
+      }
+
+      if (fgMaterials.length >= 2) {
+        const isHeavyOpaque = ({ material: m }) => {
+          if (m.type === "frosted-glass" || m.type === "acrylic" || m.type === "concave") return false;
+          const tone = m.tone || (isDarkBase ? "white" : "ink");
+          return tone === "ink" || tone === "accent" || tone === "accent-deep";
+        };
+        if (fgMaterials.every(isHeavyOpaque)) {
+          issues.push({
+            level: "warn",
+            code: "SPEC_DUAL_HEAVY_ELEMENTS",
+            msg: "Multiple heavy opaque foreground elements compete for visual weight; balance heavy + light (e.g. pair 1 solid anchor with 1 translucent frosted-glass / acrylic or lighter white/accent-soft counterpart)",
+          });
+        }
+      }
+    }
   }
 
   return { fileName, type: "spec", byteSize: Buffer.byteLength(rawJson, "utf8"), issues };

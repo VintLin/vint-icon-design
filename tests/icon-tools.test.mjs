@@ -7,7 +7,13 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { buildIcoBuffer, detectToolchain, exportIcons, planOutputs } from "../scripts/export-icons.mjs";
-import { compileParametricSpec, deriveOklchPalette, oklchToColor } from "../scripts/material-compiler.mjs";
+import {
+  compileParametricSpec,
+  deriveOklchPalette,
+  getHueSweetSpot,
+  oklchToColor,
+  VALID_SURFACE_MODES,
+} from "../scripts/material-compiler.mjs";
 import { buildQaSheetHtml, generateQaSheet } from "../scripts/qa-sheet.mjs";
 import {
   APPLE_SQUIRCLE_PATH_1024,
@@ -261,4 +267,244 @@ test("OKLCH parametric material compiler & anti-slop hard gates work end-to-end"
     children: [{ id: "x", type: "rect", material: { type: "solid", tone: "accent" }, effects: [{ type: "DROP_SHADOW", x: 0, y: 20, blur: 40, color: "#000" }] }],
   });
   assert.ok(verifyIconSpec(mixedRaw, { parametricOnly: true }).issues.some((i) => i.code === "SPEC_RAW_EFFECTS_ON_MATERIAL"));
+});
+
+function parseHexRgb(hex) {
+  const m = String(hex).match(/^#([0-9A-F]{2})([0-9A-F]{2})([0-9A-F]{2})$/i);
+  assert.ok(m, `Expected 6-digit hex color, got ${hex}`);
+  return [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)];
+}
+
+function rgbToHslHue([r, g, b]) {
+  const rn = r / 255;
+  const gn = g / 255;
+  const bn = b / 255;
+  const max = Math.max(rn, gn, bn);
+  const min = Math.min(rn, gn, bn);
+  const d = max - min;
+  if (d < 1e-6) return 0;
+  let h;
+  if (max === rn) h = ((gn - bn) / d) % 6;
+  else if (max === gn) h = (bn - rn) / d + 2;
+  else h = (rn - gn) / d + 4;
+  return ((h * 60) + 360) % 360;
+}
+
+function srgbRelativeLuminance([r, g, b]) {
+  const lin = (v) => {
+    const x = v / 255;
+    return x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4);
+  };
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+}
+
+function hueAngularDiff(h1, h2) {
+  const d = Math.abs(h1 - h2) % 360;
+  return d > 180 ? 360 - d : d;
+}
+
+test("Modern OKLCH polarity (near-white/near-black bases + opposite-polarity foregrounds) and 6-hue anti-clipping guardrails", () => {
+  // Surface mode enum includes near-white, near-black, and opt-in vivid-gradient modes
+  for (const mode of ["light-mist", "warm-paper", "pastel-tint", "vivid-gradient", "tinted-satin", "dark-anodized"]) {
+    assert.ok(VALID_SURFACE_MODES.has(mode), `Missing surface mode ${mode}`);
+  }
+
+  // Validator accepts safe near-white / near-black / opt-in vivid palettes under --parametric
+  for (const palette of [
+    { hue: 22, baseHue: 235, chroma: 0.14, surface: "pastel-tint" },
+    { hue: 152, chroma: 0.14, surface: "light-mist" },
+    { hue: 250, chroma: 0.14, surface: "tinted-satin" },
+    { hue: 250, chroma: 0.14, surface: "dark-anodized" },
+    { hue: 250, chroma: 0.14, surface: "vivid-gradient" },
+  ]) {
+    const spec = JSON.stringify({
+      schemaVersion: "2.0",
+      kind: "app-icon",
+      canvas: 1024,
+      mask: { shape: "apple-squircle" },
+      palette,
+      children: [
+        { id: "base", type: "squircle", x: 0, y: 0, width: 1024, height: 1024, material: { type: "surface", grain: 0.3 } },
+        { id: "mark", type: "ellipse", cx: 512, cy: 512, rx: 220, ry: 220, material: { type: "concave", tone: "accent", depth: 0.65, elevation: "subtle" } },
+      ],
+    });
+    assert.deepEqual(verifyIconSpec(spec, { parametricOnly: true }).issues, []);
+  }
+
+  // Hard gate: same-hue monochrome pastel-tint + chromatic foreground warned (e.g. light green base + dark green mark)
+  const monoClash = JSON.stringify({
+    kind: "app-icon",
+    canvas: 1024,
+    mask: { shape: "apple-squircle" },
+    palette: { hue: 145, chroma: 0.14, surface: "pastel-tint" },
+    children: [
+      { id: "base", type: "squircle", material: { type: "surface" } },
+      { id: "mark", type: "rect", material: { type: "solid", tone: "accent" } },
+    ],
+  });
+  assert.ok(verifyIconSpec(monoClash, { parametricOnly: true }).issues.some((i) => i.code === "SPEC_MONOCHROME_TINT_CLASH"));
+
+  // Hard gate: warm base + green/cyan foreground warned (simultaneous-contrast muddying)
+  const warmGreenClash = JSON.stringify({
+    kind: "app-icon",
+    canvas: 1024,
+    mask: { shape: "apple-squircle" },
+    palette: { hue: 152, baseHue: 48, chroma: 0.14, surface: "pastel-tint" },
+    children: [
+      { id: "base", type: "squircle", material: { type: "surface" } },
+      { id: "mark", type: "ellipse", material: { type: "solid", tone: "accent" } },
+    ],
+  });
+  assert.ok(verifyIconSpec(warmGreenClash, { parametricOnly: true }).issues.some((i) => i.code === "SPEC_WARM_BASE_GREEN_CLASH"));
+
+  // Hard gate: chromatic acrylic over opposite-hue tinted base warned (alpha-blending muddying)
+  const acrylicMud = JSON.stringify({
+    kind: "app-icon",
+    canvas: 1024,
+    mask: { shape: "apple-squircle" },
+    palette: { hue: 152, chroma: 0.14, surface: "warm-paper" },
+    children: [
+      { id: "base", type: "squircle", material: { type: "surface" } },
+      { id: "anchor", type: "ellipse", material: { type: "solid", tone: "ink" } },
+      { id: "crystal", type: "rect", material: { type: "acrylic", tone: "accent", frost: 0.6 } },
+    ],
+  });
+  const mudIssues = verifyIconSpec(acrylicMud, { parametricOnly: true }).issues;
+  assert.ok(mudIssues.some((i) => i.code === "SPEC_TINTED_BASE_ACRYLIC_MUD"));
+  assert.ok(mudIssues.some((i) => i.code === "SPEC_WARM_BASE_GREEN_CLASH"));
+
+  // Hard gate: dual heavy opaque foreground elements warned (must balance heavy + light/translucent)
+  const dualHeavy = JSON.stringify({
+    kind: "app-icon",
+    canvas: 1024,
+    mask: { shape: "apple-squircle" },
+    palette: { hue: 145, chroma: 0.14, surface: "light-mist" },
+    children: [
+      { id: "base", type: "squircle", material: { type: "surface" } },
+      { id: "a", type: "rect", material: { type: "solid", tone: "ink" } },
+      { id: "b", type: "rect", material: { type: "solid", tone: "accent" } },
+    ],
+  });
+  assert.ok(verifyIconSpec(dualHeavy, { parametricOnly: true }).issues.some((i) => i.code === "SPEC_DUAL_HEAVY_ELEMENTS"));
+
+  // Pure neutral ink (never green/brown-tinted) & genuinely translucent acrylic on clean neutral light-mist
+  const neutralStage = compileParametricSpec({
+    palette: { hue: 152, chroma: 0.14, surface: "light-mist" },
+    children: [
+      { id: "base", type: "squircle", material: { type: "surface" } },
+      { id: "anchor", type: "ellipse", material: { type: "solid", tone: "ink" } },
+      { id: "crystal", type: "rect", material: { type: "acrylic", tone: "accent", frost: 0.6 } },
+    ],
+  });
+  const inkRgb = parseHexRgb(neutralStage.children[1].fills[0].stops[0].color);
+  assert.ok(Math.max(...inkRgb) - Math.min(...inkRgb) <= 6, `ink on green palette must stay pure neutral obsidian, got rgb(${inkRgb.join(",")})`);
+  assert.ok(neutralStage.children[2].fills[0].stops[0].color.startsWith("rgba("), "acrylic should compile to translucent rgba()");
+  const acrylicAlphaMatch = neutralStage.children[2].fills[0].stops[0].color.match(/,\s*([\d.]+)\)$/);
+  assert.ok(acrylicAlphaMatch && Number(acrylicAlphaMatch[1]) <= 0.65, "acrylic top stop should remain airy translucent (<= 0.65)");
+
+  const badDepth = JSON.stringify({
+    kind: "app-icon",
+    canvas: 1024,
+    mask: { shape: "apple-squircle" },
+    palette: { hue: 250, chroma: 0.14, surface: "tinted-satin" },
+    children: [{ id: "bad", type: "ellipse", material: { type: "concave", depth: 1.5 } }],
+  });
+  assert.ok(verifyIconSpec(badDepth, { parametricOnly: true }).issues.some((i) => i.code === "SPEC_SLIDER_OUT_OF_RANGE"));
+
+  // Check default foreground tone polarity when tone is omitted: dark base -> white, light base -> ink
+  const autoDark = compileParametricSpec({
+    palette: { hue: 250, chroma: 0.14, surface: "dark-anodized" },
+    children: [{ id: "mark", type: "ellipse", material: { type: "solid" } }],
+  });
+  const autoLight = compileParametricSpec({
+    palette: { hue: 250, chroma: 0.14, surface: "light-mist" },
+    children: [{ id: "mark", type: "ellipse", material: { type: "solid" } }],
+  });
+  assert.ok(srgbRelativeLuminance(parseHexRgb(autoDark.children[0].fills[0].stops[0].color)) > 0.85, "Dark base default tone should be bright white");
+  assert.ok(srgbRelativeLuminance(parseHexRgb(autoLight.children[0].fills[0].stops[0].color)) < 0.08, "Light base default tone should be deep ink");
+
+  // Check all 6 primary hues (Red 25, Orange 55, Green 145, Cyan 185, Blue 250, Purple 295)
+  const primaryHues = [
+    { name: "red", hue: 25 },
+    { name: "orange", hue: 55 },
+    { name: "green", hue: 145 },
+    { name: "cyan", hue: 185 },
+    { name: "blue", hue: 250 },
+    { name: "purple", hue: 295 },
+  ];
+
+  for (const { name, hue } of primaryHues) {
+    const ss = getHueSweetSpot(hue);
+    assert.ok(Math.abs(ss.topShift - ss.botShift) >= 14, `${name}: analogous hue spread should be meaningful`);
+
+    const pastel = deriveOklchPalette({ hue, chroma: 0.14, surface: "pastel-tint" });
+    const satin = deriveOklchPalette({ hue, chroma: 0.14, surface: "tinted-satin" });
+    const vivid = deriveOklchPalette({ hue, chroma: 0.14, surface: "vivid-gradient" });
+
+    // Near-white pastel-tint stays close to white (high luminance, crisp hairline)
+    assert.equal(pastel.baseStops.length, 2);
+    assert.ok(pastel.baseStroke, "pastel-tint should include an inside hairline stroke");
+    const pastelBotLuma = srgbRelativeLuminance(parseHexRgb(pastel.baseStops[1].color));
+    assert.ok(pastelBotLuma >= 0.74, `${name}: pastel-tint should stay near-white (luma=${pastelBotLuma.toFixed(3)})`);
+
+    // Near-black tinted-satin stays close to black with subtle hue undertone
+    assert.equal(satin.baseStops.length, 3);
+    const satinTopLuma = srgbRelativeLuminance(parseHexRgb(satin.baseStops[0].color));
+    const satinBotLuma = srgbRelativeLuminance(parseHexRgb(satin.baseStops[2].color));
+    assert.ok(satinTopLuma <= 0.075 && satinBotLuma <= 0.015, `${name}: tinted-satin should stay near-black (top=${satinTopLuma.toFixed(3)}, bot=${satinBotLuma.toFixed(3)})`);
+
+    // Opt-in vivid-gradient keeps observable analogous hue shift and zero R=00 clipping
+    const vividTopRgb = parseHexRgb(vivid.baseStops[0].color);
+    const vividBotRgb = parseHexRgb(vivid.baseStops[2].color);
+    const shiftDeg = hueAngularDiff(rgbToHslHue(vividTopRgb), rgbToHslHue(vividBotRgb));
+    assert.ok(shiftDeg >= 8 && shiftDeg <= 45, `${name}: expected analogous hue shift in [8°, 45°], got ${shiftDeg.toFixed(1)}°`);
+
+    // Polarity contrast check: dark base -> light/luminous foreground; light base -> rich darker foreground
+    const darkCompiled = compileParametricSpec({
+      palette: { hue, chroma: 0.14, surface: "tinted-satin" },
+      children: [
+        { id: "accent", type: "rect", material: { type: "solid", tone: "accent" } },
+        { id: "soft", type: "rect", material: { type: "solid", tone: "accent-soft" } },
+        { id: "deep", type: "rect", material: { type: "solid", tone: "accent-deep" } },
+      ],
+    });
+    const lightCompiled = compileParametricSpec({
+      palette: { hue, chroma: 0.14, surface: "pastel-tint" },
+      children: [
+        { id: "accent", type: "rect", material: { type: "solid", tone: "accent" } },
+        { id: "soft", type: "rect", material: { type: "solid", tone: "accent-soft" } },
+        { id: "deep", type: "rect", material: { type: "solid", tone: "accent-deep" } },
+        { id: "ink", type: "rect", material: { type: "solid", tone: "ink" } },
+      ],
+    });
+
+    const darkAccentLuma = srgbRelativeLuminance(parseHexRgb(darkCompiled.children[0].fills[0].stops[0].color));
+    const darkSoftLuma = srgbRelativeLuminance(parseHexRgb(darkCompiled.children[1].fills[0].stops[0].color));
+    const lightAccentLuma = srgbRelativeLuminance(parseHexRgb(lightCompiled.children[0].fills[0].stops[1].color));
+    const lightDeepLuma = srgbRelativeLuminance(parseHexRgb(lightCompiled.children[2].fills[0].stops[1].color));
+
+    assert.ok(darkSoftLuma >= 0.72, `${name}: accent-soft on dark base should be bright pastel-white (luma=${darkSoftLuma.toFixed(3)})`);
+    assert.ok(darkAccentLuma >= 0.48, `${name}: accent on dark base should be luminous light tone (luma=${darkAccentLuma.toFixed(3)})`);
+    assert.ok(darkAccentLuma > lightAccentLuma + 0.25, `${name}: dark-base accent must be substantially lighter than light-base accent`);
+    assert.ok(lightDeepLuma >= 0.025 && lightDeepLuma <= 0.14, `${name}: accent-deep on light base should be deep high-contrast chromatic ink (luma=${lightDeepLuma.toFixed(3)})`);
+    assert.ok(lightAccentLuma >= 0.11 && lightAccentLuma <= 0.34, `${name}: accent on light base should anchor crisply against near-white (luma=${lightAccentLuma.toFixed(3)})`);
+
+    // Anti single-channel sRGB hard-clipping across chromatic foreground & vivid colors
+    const chromaticHexes = [
+      ...vivid.baseStops.map((s) => s.color),
+      ...darkCompiled.children[0].fills[0].stops.map((s) => s.color),
+      ...darkCompiled.children[1].fills[0].stops.map((s) => s.color),
+      ...darkCompiled.children[2].fills[0].stops.map((s) => s.color),
+      ...lightCompiled.children[0].fills[0].stops.map((s) => s.color),
+      ...lightCompiled.children[1].fills[0].stops.map((s) => s.color),
+      ...lightCompiled.children[2].fills[0].stops.map((s) => s.color),
+    ];
+    for (const hex of chromaticHexes) {
+      const rgb = parseHexRgb(hex);
+      assert.ok(
+        Math.min(...rgb) >= 28,
+        `${name}: chromatic color ${hex} has single-channel clipping (min channel=${Math.min(...rgb)})`,
+      );
+    }
+  }
 });

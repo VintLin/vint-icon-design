@@ -17,10 +17,44 @@ Before writing any coordinates or `.icon.json`, lock a 4-part abstraction brief:
 - **Anti-Clipart & Silhouette-First**: Judge the raw monochrome silhouette before adding gradients, noise, or glass. Reject Level-1 generic clipart (folded paper, horizontal text lines, generic boxes, lightning bolts, stacked rounded rectangles).
 - **Anti-Skin-Cloning**: Never default every new app to the same dark anodized charcoal tile. Derive the base material (cool mist, warm paper, frosted glass, translucent ceramic, brushed/anodized metal, etc.) directly from the product's own metaphor.
 
-### Gate 2 — Unified Optical World, Color Harmony & Contrast Hierarchy
-- **Temperature & Chroma Coherence**: Limit each icon to **1 chromatic accent hue + 1 neutral tonal family** sharing one lighting temperature. Never slap 100%-saturation cold digital primaries (e.g. `#2F6BFF`) onto warm low-chroma beige/paper bases, and forbid high-saturation rainbow gradients that turn muddy at the bottom.
-- **Contrast Serves Hierarchy**: A secondary element must **never** have higher luminance contrast against the base than the hero element (forbids pitch-black `#000`/`#18181B` accents stealing focus from a colored hero).
-- **Single Physical World**: Every layer must obey the same key-light direction and material finish. Never pair a shaded, textured 3D hero with a flat, unlit 2D solid primitive.
+### Gate 2 — Modern Icon Design Language (Polarity, Color-Science Safety & Weight/Shape Contrast)
+Every parametric icon must honor these **7 core visual language & color-science principles**:
+
+1. **Near-White / Near-Black Base Polarity (底色克制与明暗极性)**:
+   - Default base backgrounds sit close to **near-white** (`light-mist`, `warm-paper`, `pastel-tint` at `L ~ 0.986 → 0.952`) or **near-black** (`dark-anodized`, `tinted-satin` at `L ~ 0.38 → 0.11` with at most a subtle undertone). Reserve full-bleed saturated `vivid-gradient` solely for explicit brand-color asks.
+   - **Opposite-Polarity & Pure-Chroma Foreground**:
+     - On **near-black dark bases** (`dark-anodized` / `tinted-satin`): use pure **`white`**, luminous light pastel tints (**`accent-soft`** / **`accent`**), or colorless **`frosted-glass`** so foreground marks gleam cleanly against obsidian.
+     - On **near-white light bases** (`light-mist` / `warm-paper` / `pastel-tint`): use **pure neutral obsidian `ink`** (`#26272B → #0E0F12`—never tainted with green/brown/yellow!) when you need a heavy dark anchor, and keep chromatic **`accent`** in its **luminous clear sweet spot** (Apple emerald, crisp coral-rose, clear cobalt) rather than crushing red/green down to dusty brick/chalkboard tones.
+
+2. **Chromatic Tension & Simultaneous-Contrast Safety Matrix (色相张力与安全搭配矩阵)**:
+   - **Never stack same-hue light-on-dark monochrome** (e.g. pale green base + dark green hero → flagged by `SPEC_MONOCHROME_TINT_CLASH`).
+   - **Never pair warm peach/beige bases with green/cyan foregrounds** (`warm-paper` or warm `pastel-tint` `baseHue: 10–105` × green/cyan `115–205` → flagged by `SPEC_WARM_BASE_GREEN_CLASH`). Simultaneous contrast turns green sickly/moldy against peach or military/dated against yellow paper.
+   - **Safe modern pairings**:
+     | Foreground Accent (`hue`) | Best Near-White Base | Best Near-Black Base | Avoid |
+     | :--- | :--- | :--- | :--- |
+     | **Pure Neutral Ink (`ink`)** | **`light-mist`** or **`warm-paper`** | *(use `white` on dark bases)* | Tinting black ink with green/yellow/orange mud |
+     | **Cobalt / Indigo / Violet (`225–305`)** | **`light-mist`** or **`warm-paper`** (clean warm-vs-blue tension) | **`dark-anodized`** or **`tinted-satin` (`baseHue: 240–290`)** | Single-channel `R=00` industrial navy (`#0062AB` / `#00315A`) |
+     | **Coral / Rose / Amber (`15–65`)** | Cool **`light-mist`** or cool **`pastel-tint` (`baseHue: 225–245`)** | **`dark-anodized`** or cool **`tinted-satin` (`baseHue: 230–250`)** | Crushing red/orange to dark brick/brown (`#A82D2E` / `#934A00`) |
+     | **Green / Mint / Cyan (`135–205`)** | Pure cool **`light-mist`** (zero warm cast) | **`dark-anodized`** or cool **`tinted-satin` (`baseHue: 220–245`)** | Warm peach/beige bases (`warm-paper`, warm `pastel-tint`) & green-on-green |
+
+3. **Alpha-Blending Muddying Law (透明叠色防灰浊定律)**:
+   - Translucent colored **`acrylic`** (`0.52–0.70` alpha) blended over an opposite-hue tinted base (e.g. translucent green over warm beige) physically averages into **murky gray-olive** (flagged by `SPEC_TINTED_BASE_ACRYLIC_MUD`).
+   - **Rule**: Place translucent colored **`acrylic`** strictly over **pure neutral stages** (`light-mist` or `dark-anodized`). Whenever the base itself carries a hue tint (`warm-paper`, `pastel-tint`, `tinted-satin`), use **colorless `frosted-glass`** for the light/translucent layer so refraction stays crystal clear.
+
+4. **Asymmetric Visual Weight — Heavy + Light (有轻有重 / 实与透配重原则)**:
+   - Never pair two heavy opaque shapes side by side (`solid ink` + `solid accent` fight for weight → flagged by `SPEC_DUAL_HEAVY_ELEMENTS`).
+   - Always combine **1 Heavy Solid Anchor (`solid` in `ink`/`accent`/`white`) + 1 Light Translucent Counterpart (`frosted-glass`, or neutral-stage translucent `acrylic`)**.
+
+5. **Shape & Scale Contrast (形态反差与比例主次)**:
+   - Avoid two identical-size, identical-shape squares/circles offset diagonally—it reads like mechanical copy-paste.
+   - Pair contrasting geometric grammars (e.g. **circle × rounded card**, **solid badge × tall vertical glass lens**, or **~65:35 scale asymmetry**) so the primary-vs-secondary hierarchy is instantaneous.
+
+6. **Breathing Room, Optical Centering & Curvature Continuity (留白、光学居中与曲率同构)**:
+   - Size the hero assembly to **`56%–66%`** of the `1024×1024` squircle (`~18%–22%` breathing margin); center asymmetrical silhouettes by visual mass (`+2%–4%` optical nudge).
+   - Echo the outer Apple Continuous Squircle with concentric inner corner radii (`72–116px` for mid-sized cards), avoiding jarring mixes of sharp `8px` boxes and full pills.
+
+7. **Single Physical Key-Light & 16px First (单一光源与 16px 清晰度优先)**:
+   - Every layer obeys one shared top-left key light (`135°–150°`), consistent temperature, and restrained tactile finish (`grain <= 0.45`). Refraction and grain reward `1024px` inspection while crisp silhouette contrast survives at `16px`.
 
 ### Gate 3 — Mandatory Render & 3-Question Visual Self-Audit (Before Handoff)
 Passing `verify-icon.mjs --strict` is necessary but **not sufficient**. Always render `qa-sheet.mjs` and inspect the PNG visually:

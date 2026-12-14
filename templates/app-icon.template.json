@@ -4,14 +4,14 @@
   "kind": "app-icon",
   "name": "example-app-icon",
   "canvas": 1024,
-  "description": "Parametric OKLCH + Material layer-tree template (zero hardcoded colors, zero raw CSS/shadow hacks). Author only palette.{hue, chroma, surface}, 1-2 geometry nodes, and calibrated material parameters.",
+  "description": "Parametric OKLCH + Material layer-tree template (zero hardcoded colors, zero raw CSS/shadow hacks). Prefer near-white surfaces (light-mist | warm-paper | pastel-tint) paired with dark/rich foreground tones (ink | accent | accent-deep), OR near-black surfaces (dark-anodized | tinted-satin) paired with white/light foreground tones (white | accent-soft | accent). Reserve vivid-gradient only for explicit full-color brand tiles.",
   "mask": {
     "shape": "apple-squircle",
     "inset": 0
   },
   "palette": {
     "hue": 250,
-    "chroma": 0.16,
+    "chroma": 0.14,
     "surface": "light-mist"
   },
   "children": [
@@ -39,7 +39,7 @@
       "ry": 196,
       "material": {
         "type": "solid",
-        "tone": "accent",
+        "tone": "accent-deep",
         "elevation": "subtle"
       }
     },
