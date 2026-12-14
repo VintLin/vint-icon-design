@@ -347,10 +347,11 @@ function renderNode(node, canvas, uidRef) {
 
   if (needsHtmlCompositor) {
     const isPath = node.type === "path";
-    const x = isPath ? 0 : node.x ?? 0;
-    const y = isPath ? 0 : node.y ?? 0;
-    const w = isPath ? canvas : node.width ?? canvas;
-    const h = isPath ? canvas : node.height ?? canvas;
+    const isEllipse = node.type === "ellipse";
+    const w = isPath ? canvas : isEllipse && node.rx !== undefined ? node.rx * 2 : node.width ?? canvas;
+    const h = isPath ? canvas : isEllipse && node.ry !== undefined ? node.ry * 2 : node.height ?? canvas;
+    const x = isPath ? 0 : isEllipse && node.cx !== undefined ? node.cx - w / 2 : node.x ?? 0;
+    const y = isPath ? 0 : isEllipse && node.cy !== undefined ? node.cy - h / 2 : node.y ?? 0;
     const bgBlur = bgBlurs[bgBlurs.length - 1];
     const progBlur = progBlurs[progBlurs.length - 1];
     const br =
@@ -384,7 +385,11 @@ function renderNode(node, canvas, uidRef) {
       .filter((st) => st && st.visible !== false)
       .map((st) => {
         const sId = `gst-${uid()}`;
-        const localNode = isPath ? node : { ...node, x: 0, y: 0, width: w, height: h };
+        const localNode = isPath
+          ? node
+          : isEllipse
+          ? { ...node, x: 0, y: 0, width: w, height: h, cx: w / 2, cy: h / 2, rx: w / 2, ry: h / 2 }
+          : { ...node, x: 0, y: 0, width: w, height: h };
         const geom = shapeGeometrySvg(localNode);
         let sDef = "";
         let sRef = st.color || "rgba(255,255,255,0.45)";
