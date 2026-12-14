@@ -1,5 +1,5 @@
 ---
-name: vint-icon
+name: vint-icon-design
 description: Design, render, verify, and export icons using a Figma-faithful universal layer-tree template—covering (1) Apple-spec 1024×1024 App Icons built from arbitrary nested nodes (fills[], inside/center/outside strokes[], INNER_SHADOW, DROP_SHADOW, LAYER_BLUR, BACKGROUND_BLUR, PROGRESSIVE_BLUR, NOISE, TEXTURE) with exact Apple Continuous Squircle masking, Light/Dark/Magenta QA contact sheets, Apple Icon Composer .icon bundles, and multi-platform PNG/ICO/ICNS/Tauri/Web/iOS/Android export, and (2) custom 24×24 functional UI icons & layered badges. Use when designing an app icon, replicating Figma layer styling in code, auditing icon quality, or packaging multi-platform icon bundles. Do not use for technical diagrams/charts (use vint-draw) or generic utility buttons already covered by Lucide/SF Symbols.
 ---
 

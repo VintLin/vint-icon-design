@@ -3,7 +3,7 @@
 ## 1. Clear Scope Boundary (Library First)
 
 - **Standard utility buttons (`16–24px`)**: Prefer an established vector library (e.g., Lucide, Phosphor, SF Symbols) paired with a semantic `icon-manifest.json` so common actions (`search`, `settings`, `close`, `copy`) stay zero-maintenance.
-- **When to use `vint-icon` for UI icons**: Use `templates/ui-icon.template.json` when authoring **custom domain metaphors**, **branded product actions**, or **layered semantic file/entity badges** that standard libraries do not provide.
+- **When to use `vint-icon-design` for UI icons**: Use `templates/ui-icon.template.json` when authoring **custom domain metaphors**, **branded product actions**, or **layered semantic file/entity badges** that standard libraries do not provide.
 
 ---
 

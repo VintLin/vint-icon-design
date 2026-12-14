@@ -1,6 +1,6 @@
 # Figma-Faithful Universal Layer & Parametric Material Specification (`schemaVersion: "2.0"`)
 
-Every App Icon in `vint-icon` is modeled as a **Figma-faithful node tree** (`templates/app-icon.template.json`) clipped by an exact `1024×1024` Apple Continuous Squircle mask. There are **no fixed color presets** and **no default shadows, strokes, or glass effects**.
+Every App Icon in `vint-icon-design` is modeled as a **Figma-faithful node tree** (`templates/app-icon.template.json`) clipped by an exact `1024×1024` Apple Continuous Squircle mask. There are **no fixed color presets** and **no default shadows, strokes, or glass effects**.
 
 ---
 

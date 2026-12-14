@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * vint-icon multi-platform icon exporter (zero external npm dependencies).
+ * vint-icon-design multi-platform icon exporter (zero external npm dependencies).
  *
  * Accepts EITHER a rendered 1024x1024 master `.png` OR a vector `.svg` master,
  * and exports PNG sets, pure-JS multi-size Windows `.ico`, macOS `.icns` (via `iconutil`),
@@ -224,7 +224,7 @@ export function planOutputs({ preset = "tauri", customSizes = null, baseName = "
 }
 
 function resizePngSizes(pngPath, sizes, backend) {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "vint-icon-png-resize-"));
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "vint-icon-design-png-resize-"));
   const results = new Map();
   try {
     if (backend.id === "sips") {
@@ -276,7 +276,7 @@ img.src = 'data:image/png;base64,${b64Png}';
 function rasterizeSvgSizes(svgSrc, sizes, backend, { color = null } = {}) {
   const maxSize = Math.max(...sizes, 1024);
   const preparedSvg = prepareSvgForRaster(svgSrc, { color, targetSize: maxSize });
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "vint-icon-export-"));
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "vint-icon-design-export-"));
   const results = new Map();
 
   try {
@@ -364,7 +364,7 @@ function buildWebHeadSnippet(includeSvg) {
 }
 
 function buildIosContentsJson() {
-  return JSON.stringify({ images: [{ filename: "AppIcon-1024.png", idiom: "universal", platform: "ios", size: "1024x1024" }], info: { author: "vint-icon", version: 1 } }, null, 2) + "\n";
+  return JSON.stringify({ images: [{ filename: "AppIcon-1024.png", idiom: "universal", platform: "ios", size: "1024x1024" }], info: { author: "vint-icon-design", version: 1 } }, null, 2) + "\n";
 }
 
 export function exportIcons({

@@ -3,11 +3,11 @@
 </p>
 
 <p align="center">
-  <img src="./assets/readme/hero.svg" width="100%" alt="vint-icon：1:1 复刻 Figma 图层与效果栈的 Apple 规范图标引擎，支持内阴影、图层模糊、质检拼图与多端打包">
+  <img src="./assets/readme/hero.svg" width="100%" alt="vint-icon-design：1:1 复刻 Figma 图层与效果栈的 Apple 规范图标引擎，支持内阴影、图层模糊、质检拼图与多端打包">
 </p>
 
 <p align="center">
-  <a href="./SKILL.md"><img src="https://img.shields.io/badge/Agent_Skill-vint--icon-2563EB?style=flat-square" alt="Agent Skill vint-icon"></a>
+  <a href="./SKILL.md"><img src="https://img.shields.io/badge/Agent_Skill-vint--icon--design-2563EB?style=flat-square" alt="Agent Skill vint-icon-design"></a>
   <img src="https://img.shields.io/badge/node-%3E%3D20-059669?style=flat-square" alt="Node.js 20+">
   <img src="https://img.shields.io/badge/schema-Figma_Layer_Tree-18181B?style=flat-square" alt="Figma 图层树规范">
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-52525B?style=flat-square" alt="MIT License"></a>
@@ -48,24 +48,24 @@
 
 ## 快速开始
 
-通过命令行安装，或直接将仓库地址 `https://github.com/VintLin/vint-icon` 发送给你的 Agent 宿主：
+通过命令行安装，或直接将仓库地址 `https://github.com/VintLin/vint-icon-design` 发送给你的 Agent 宿主：
 
 ```bash
-npx skills add VintLin/vint-icon
+npx skills add VintLin/vint-icon-design
 ```
 
 可直接复制的提示词示例：
 
 ```text
-使用 $vint-icon 基于本项目的品牌色配置一枚符合 Apple 规范的 1024×1024 克制分层 App 图标，生成明暗质检拼图并导出 Tauri 全套图标。
+使用 $vint-icon-design 基于本项目的品牌色配置一枚符合 Apple 规范的 1024×1024 克制分层 App 图标，生成明暗质检拼图并导出 Tauri 全套图标。
 ```
 
 ```text
-使用 $vint-icon 复刻我在 Figma 里的图标图层栈（哑光渐变 + 柔化内阴影 + 零硬描边），输出 1024px 母版 PNG 与 Apple Icon Composer .icon 包。
+使用 $vint-icon-design 复刻我在 Figma 里的图标图层栈（哑光渐变 + 柔化内阴影 + 零硬描边），输出 1024px 母版 PNG 与 Apple Icon Composer .icon 包。
 ```
 
 ```text
-使用 $vint-icon 绘制 4 枚 24×24、1.75px 圆角描边的 currentColor 自定义功能图标，与现有 Lucide 图标库保持一致。
+使用 $vint-icon-design 绘制 4 枚 24×24、1.75px 圆角描边的 currentColor 自定义功能图标，与现有 Lucide 图标库保持一致。
 ```
 
 也可以直接运行本地确定性工具链：
@@ -93,11 +93,11 @@ node scripts/export-icons.mjs examples/obsidian-mark.png --preset tauri --out ./
 
 ## Star History
 
-<a href="https://www.star-history.com/#VintLin/vint-icon&Date">
+<a href="https://www.star-history.com/#VintLin/vint-icon-design&Date">
  <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=VintLin/vint-icon&type=Date&theme=dark" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=VintLin/vint-icon&type=Date" />
-   <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=VintLin/vint-icon&type=Date" />
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=VintLin/vint-icon-design&type=Date&theme=dark" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=VintLin/vint-icon-design&type=Date" />
+   <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=VintLin/vint-icon-design&type=Date" />
  </picture>
 </a>
 

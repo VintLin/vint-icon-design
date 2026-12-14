@@ -1,6 +1,6 @@
 # Apple App Icon Geometry & Specification (`1024×1024`)
 
-Every App Icon authored with `vint-icon` follows Apple's continuous superellipse specification—verified pixel-for-pixel against production macOS/Tauri app icons.
+Every App Icon authored with `vint-icon-design` follows Apple's continuous superellipse specification—verified pixel-for-pixel against production macOS/Tauri app icons.
 
 ---
 

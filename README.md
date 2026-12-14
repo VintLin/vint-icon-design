@@ -3,11 +3,11 @@
 </p>
 
 <p align="center">
-  <img src="./assets/readme/hero.svg" width="100%" alt="vint-icon: Figma-faithful layered icon engine with Apple Continuous Squircle, contour inner shadows, layer blur, QA contact sheets, and multi-platform export">
+  <img src="./assets/readme/hero.svg" width="100%" alt="vint-icon-design: Figma-faithful layered icon engine with Apple Continuous Squircle, contour inner shadows, layer blur, QA contact sheets, and multi-platform export">
 </p>
 
 <p align="center">
-  <a href="./SKILL.md"><img src="https://img.shields.io/badge/Agent_Skill-vint--icon-2563EB?style=flat-square" alt="Agent Skill vint-icon"></a>
+  <a href="./SKILL.md"><img src="https://img.shields.io/badge/Agent_Skill-vint--icon--design-2563EB?style=flat-square" alt="Agent Skill vint-icon-design"></a>
   <img src="https://img.shields.io/badge/node-%3E%3D20-059669?style=flat-square" alt="Node.js 20+">
   <img src="https://img.shields.io/badge/schema-Figma_Layer_Tree-18181B?style=flat-square" alt="Figma Layer Tree Schema">
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-52525B?style=flat-square" alt="MIT License"></a>
@@ -48,24 +48,24 @@ Layer specs: [`examples/obsidian-mark.icon.json`](./examples/obsidian-mark.icon.
 
 ## Quick Start
 
-Install via CLI or send `https://github.com/VintLin/vint-icon` directly to your coding agent:
+Install via CLI or send `https://github.com/VintLin/vint-icon-design` directly to your coding agent:
 
 ```bash
-npx skills add VintLin/vint-icon
+npx skills add VintLin/vint-icon-design
 ```
 
 Usage prompts:
 
 ```text
-Use $vint-icon to design a 1024x1024 Apple-spec app icon matching this project's brand palette using restrained Figma layers, run the QA contact sheet, and export a Tauri icon bundle.
+Use $vint-icon-design to design a 1024x1024 Apple-spec app icon matching this project's brand palette using restrained Figma layers, run the QA contact sheet, and export a Tauri icon bundle.
 ```
 
 ```text
-Use $vint-icon to replicate my Figma icon's layer stack (satin gradient, feathered inner shadow, zero hard stroke) and output both a 1024px PNG and an Apple Icon Composer .icon bundle.
+Use $vint-icon-design to replicate my Figma icon's layer stack (satin gradient, feathered inner shadow, zero hard stroke) and output both a 1024px PNG and an Apple Icon Composer .icon bundle.
 ```
 
 ```text
-Use $vint-icon to author 4 custom 24x24 currentColor UI icons (1.75px round stroke) complementing our Lucide set.
+Use $vint-icon-design to author 4 custom 24x24 currentColor UI icons (1.75px round stroke) complementing our Lucide set.
 ```
 
 Run the local pipeline directly:
@@ -93,11 +93,11 @@ node scripts/export-icons.mjs examples/obsidian-mark.png --preset tauri --out ./
 
 ## Star History
 
-<a href="https://www.star-history.com/#VintLin/vint-icon&Date">
+<a href="https://www.star-history.com/#VintLin/vint-icon-design&Date">
  <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=VintLin/vint-icon&type=Date&theme=dark" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=VintLin/vint-icon&type=Date" />
-   <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=VintLin/vint-icon&type=Date" />
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=VintLin/vint-icon-design&type=Date&theme=dark" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=VintLin/vint-icon-design&type=Date" />
+   <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=VintLin/vint-icon-design&type=Date" />
  </picture>
 </a>
 

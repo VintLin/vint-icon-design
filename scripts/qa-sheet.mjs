@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * vint-icon Contact-Sheet QA generator (zero npm dependencies).
+ * vint-icon-design Contact-Sheet QA generator (zero npm dependencies).
  *
  * Composites one or more rendered icon PNGs/SVGs onto Light (#FFFFFF), Dark (#050505),
  * and High-Contrast Magenta (#FF00FF) backdrops plus a 64/32/16px scale parity strip
@@ -100,7 +100,7 @@ export function buildQaSheetHtml(iconPaths) {
   .scale-row { display: flex; align-items: flex-end; gap: 16px; height: 128px; padding-bottom: 24px; }
 </style></head>
 <body>
-  <h1>vint-icon QA Contact Sheet · Light / Dark / Alpha / 16px Legibility</h1>
+  <h1>vint-icon-design QA Contact Sheet · Light / Dark / Alpha / 16px Legibility</h1>
   ${rows.join("\n")}
 </body></html>`,
   };
@@ -117,7 +117,7 @@ export function generateQaSheet({ inputs, outPath }) {
   }
 
   const { width, height, html } = buildQaSheetHtml(inputs);
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "vint-icon-qa-"));
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "vint-icon-design-qa-"));
   try {
     const tmpHtml = path.join(tmpDir, "qa.html");
     fs.writeFileSync(tmpHtml, html, "utf8");

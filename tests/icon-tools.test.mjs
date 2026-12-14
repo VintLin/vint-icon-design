@@ -172,7 +172,7 @@ test("buildIcoBuffer and planOutputs handle PNG and SVG inputs cleanly", () => {
 test("renderIcon, Apple Icon Composer .icon export, qaSheet, and exportIcons run end-to-end", () => {
   const toolchain = detectToolchain();
   const hasChrome = toolchain.backends.some((b) => b.id === "chrome");
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "vint-icon-v2-e2e-"));
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "vint-icon-design-v2-e2e-"));
 
   try {
     const specPath = path.join(REPO_ROOT, "examples", "obsidian-mark.icon.json");

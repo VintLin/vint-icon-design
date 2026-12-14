@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * vint-icon validator (zero external dependencies).
+ * vint-icon-design validator (zero external dependencies).
  *
  * Validates:
  *   1. Declarative layer-stack specs (`*.icon.json`)

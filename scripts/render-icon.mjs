@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * vint-icon Figma-faithful layered icon compiler & renderer (zero npm dependencies).
+ * vint-icon-design Figma-faithful layered icon compiler & renderer (zero npm dependencies).
  *
  * Compiles a Figma-faithful `schemaVersion: "2.0"` `.icon.json` node tree into HTML/CSS+SVG
  * with exact Apple Continuous Squircle masking, multi-fill stacks, inside/center/outside strokes,
@@ -568,7 +568,7 @@ export function compileIconHtml(rawSpec) {
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<title>${escapeHtml(spec.name || "vint-icon")}</title>
+<title>${escapeHtml(spec.name || "vint-icon-design")}</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body { width: ${canvas}px; height: ${canvas}px; background: transparent; overflow: hidden; }
@@ -714,7 +714,7 @@ export function renderIcon({ specPath, outPng, outHtml = null, composerDir = nul
     throw new Error("Headless Chrome/Chromium not found. Install Google Chrome/Chromium or set CHROME_PATH.");
   }
 
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "vint-icon-render-"));
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "vint-icon-design-render-"));
   try {
     const tmpHtml = path.join(tmpDir, "icon.html");
     fs.writeFileSync(tmpHtml, html, "utf8");

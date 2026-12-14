@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 340" width="960" height="340" role="img" aria-labelledby="hero-title hero-desc">
-  <title id="hero-title">vint-icon: OKLCH Parametric Material &amp; Figma Layer-Tree Icon Engine</title>
+  <title id="hero-title">vint-icon-design: OKLCH Parametric Material &amp; Figma Layer-Tree Icon Engine</title>
   <desc id="hero-desc">Apple-spec 1024x1024 App Icon and 24x24 UI icon Agent Skill powered by OKLCH perceptual palettes, calibrated parametric materials, QA contact sheets, and multi-platform export.</desc>
   <defs>
     <pattern id="dot-grid" width="20" height="20" patternUnits="userSpaceOnUse">
@@ -116,7 +116,7 @@
     <rect x="48" y="48" width="276" height="26" rx="13" fill="var(--blue-fill)" stroke="none" />
     <text x="186" y="65" text-anchor="middle" class="t-mono-tag c-blue">AGENT SKILL · PARAMETRIC ICON ENGINE</text>
 
-    <text x="48" y="114" class="t-display">vint-icon</text>
+    <text x="48" y="114" class="t-display">vint-icon-design</text>
     <text x="48" y="144" class="t-body">OKLCH parametric materials, Figma layers &amp; multi-OS export.</text>
 
     <rect x="48" y="176" width="126" height="30" rx="15" fill="var(--blue-fill)" stroke="none" />
@@ -127,9 +127,9 @@
     <text x="376" y="195" text-anchor="middle" class="t-tag c-amber">Hard QA Gate</text>
 
     <g transform="translate(48, 238)">
-      <rect x="0" y="0" width="386" height="44" rx="12" class="card" />
+      <rect x="0" y="0" width="418" height="44" rx="12" class="card" />
       <text x="20" y="27" class="t-mono">$</text>
-      <text x="38" y="27" class="t-mono-ink">npx skills add VintLin/vint-icon</text>
+      <text x="38" y="27" class="t-mono-ink">npx skills add VintLin/vint-icon-design</text>
     </g>
   </g>
 
