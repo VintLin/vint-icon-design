@@ -18,7 +18,7 @@ To prevent AI-generated icons from slipping into muddy shadows, dark bottom inne
 ### Node `material` block (replaces raw hand-written `fills[]`/`strokes[]`/`effects[]`)
 | Field | Values / Range | Compiled Optical Behavior |
 | :--- | :--- | :--- |
-| `type` | `"surface"` \| `"solid"` \| `"frosted-glass"` \| `"acrylic"` \| `"matte"` \| `"inner-glow"` | Selects the calibrated optical shader |
+| `type` | `"surface"` \| `"solid"` \| `"frosted-glass"` \| `"acrylic"` \| `"matte"` \| `"inner-glow"` \| `"concave"` | Selects the calibrated optical shader (`concave` renders a soft pressed dimple/indentation under top-left key light via `depth: 0.1–1.0`) |
 | `tone` | `"base"` \| `"accent"` \| `"accent-soft"` \| `"accent-deep"` \| `"white"` \| `"ink"` | Maps perceptually from `palette` (`hueShift: -45..45` optional) |
 | `frost` | `0.0–1.0` | Calibrated `BACKGROUND_BLUR` + diagonal white→cool specular rim |
 | `grain` | `0.0–1.0` | Calibrated `NOISE` capped at `opacity <= 0.085` |

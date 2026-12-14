@@ -20,6 +20,7 @@ export const VALID_MATERIAL_TYPES = new Set([
   "acrylic",
   "matte",
   "inner-glow",
+  "concave",
 ]);
 
 export const VALID_MATERIAL_TONES = new Set([
@@ -122,17 +123,16 @@ export function deriveOklchPalette(paletteSpec = {}) {
   let baseStroke = null;
   if (surface === "light-mist") {
     baseStops = [
-      { offset: 0, color: oklchToColor(0.975, 0.007, hue) },
-      { offset: 1, color: oklchToColor(0.935, 0.012, hue) },
+      { offset: 0, color: oklchToColor(0.978, 0.002, 250) },
+      { offset: 1, color: oklchToColor(0.942, 0.004, 250) },
     ];
-    baseStroke = { color: oklchToColor(0.28, 0.02, hue, 0.09), width: 2, align: "inside" };
+    baseStroke = { color: oklchToColor(0.28, 0.01, 250, 0.08), width: 2, align: "inside" };
   } else if (surface === "warm-paper") {
-    const warmHue = normalizeHue(hue * 0.25 + 75 * 0.75);
     baseStops = [
-      { offset: 0, color: oklchToColor(0.972, 0.012, warmHue) },
-      { offset: 1, color: oklchToColor(0.922, 0.02, warmHue) },
+      { offset: 0, color: oklchToColor(0.976, 0.006, 80) },
+      { offset: 1, color: oklchToColor(0.940, 0.010, 80) },
     ];
-    baseStroke = { color: oklchToColor(0.32, 0.025, warmHue, 0.09), width: 2, align: "inside" };
+    baseStroke = { color: oklchToColor(0.32, 0.015, 80, 0.08), width: 2, align: "inside" };
   } else if (surface === "tinted-satin") {
     baseStops = [
       { offset: 0, color: oklchToColor(0.62, chroma * 0.95, hue) },
@@ -189,8 +189,8 @@ function toneGradientStops(tone, palette, hueShift = 0) {
   }
   // default: "accent"
   return [
-    { offset: 0, color: oklchToColor(0.70, c * 0.92, h) },
-    { offset: 1, color: oklchToColor(0.58, c, h) },
+    { offset: 0, color: oklchToColor(0.64, c * 0.96, h) },
+    { offset: 1, color: oklchToColor(0.50, c, h) },
   ];
 }
 
@@ -344,6 +344,61 @@ function compileNodeMaterial(node, palette) {
       blur: 16,
       color: "rgba(255, 255, 255, 0.42)",
     });
+  } else if (type === "concave") {
+    // Tactile pressed dimple / concave indentation under top-left key light:
+    // top-left inner wall sits in soft hue-tinted shade, bottom-right inner rim catches crisp light.
+    const depth = clamp(Number(mat.depth ?? 0.65), 0.1, 1);
+    const baseL = tone === "white" ? 0.95 : tone === "accent-soft" ? 0.78 : 0.60;
+    const baseC = tone === "white" ? 0.008 : tone === "accent-soft" ? palette.chroma * 0.62 : palette.chroma * 0.92;
+    fills.push({
+      type: "GRADIENT_LINEAR",
+      angle: 135,
+      stops: [
+        { offset: 0, color: oklchToColor(baseL - 0.11 * depth, baseC * 0.92, h) },
+        { offset: 0.52, color: oklchToColor(baseL, baseC, h) },
+        { offset: 1, color: oklchToColor(baseL + 0.12 * depth, baseC * 0.72, h) },
+      ],
+    });
+    strokes.push({
+      width: 2.5,
+      align: "inside",
+      gradient: {
+        type: "GRADIENT_LINEAR",
+        angle: 135,
+        stops: [
+          { offset: 0, color: oklchToColor(baseL - 0.22, baseC * 0.85, h, 0.22 * depth) },
+          { offset: 0.55, color: "rgba(255, 255, 255, 0.12)" },
+          { offset: 1, color: "rgba(255, 255, 255, 0.86)" },
+        ],
+      },
+    });
+    effects.push(
+      {
+        type: "INNER_SHADOW",
+        x: Math.round(8 + depth * 10),
+        y: Math.round(10 + depth * 12),
+        blur: Math.round(20 + depth * 18),
+        color: oklchToColor(baseL - 0.26, baseC * 0.8, h, 0.26 * depth),
+      },
+      {
+        type: "INNER_SHADOW",
+        x: -6,
+        y: -6,
+        blur: 18,
+        color: `rgba(255, 255, 255, ${(0.42 + depth * 0.34).toFixed(3)})`,
+      },
+    );
+    if (grain > 0.01) {
+      effects.push({
+        type: "NOISE",
+        mode: "mono",
+        frequency: 0.9,
+        octaves: 3,
+        contrast: 1.6,
+        opacity: Number((0.025 + grain * 0.035).toFixed(3)),
+        blendMode: "overlay",
+      });
+    }
   } else {
     // solid, matte, inner-glow
     const stops = toneGradientStops(tone, palette, hueShift);
