@@ -163,6 +163,66 @@ function buildSvgFillDef(fill, id) {
   return { def: "", ref: "none" };
 }
 
+function buildNoiseFilterSvg(nz, id) {
+  const mode = nz.mode || "mono";
+  const freq = nz.frequency ?? 0.85;
+  const oct = nz.octaves ?? 3;
+  const c = Number(nz.contrast ?? 1.8);
+  const intercept = ((1 - c) / 2).toFixed(3);
+
+  if (mode === "multi") {
+    return (
+      `<filter id="${id}" x="0%" y="0%" width="100%" height="100%">` +
+      `<feTurbulence type="fractalNoise" baseFrequency="${freq}" numOctaves="${oct}" stitchTiles="stitch" />` +
+      `<feComponentTransfer>` +
+      `<feFuncR type="linear" slope="${c}" intercept="${intercept}" />` +
+      `<feFuncG type="linear" slope="${c}" intercept="${intercept}" />` +
+      `<feFuncB type="linear" slope="${c}" intercept="${intercept}" />` +
+      `</feComponentTransfer>` +
+      `</filter>`
+    );
+  }
+
+  if (mode === "duo") {
+    const c1 = parseHexRgb01(nz.color1 || "#FFFFFF");
+    const c2 = parseHexRgb01(nz.color2 || "#000000");
+    return (
+      `<filter id="${id}" x="0%" y="0%" width="100%" height="100%">` +
+      `<feTurbulence type="fractalNoise" baseFrequency="${freq}" numOctaves="${oct}" stitchTiles="stitch" />` +
+      `<feColorMatrix type="saturate" values="0" />` +
+      `<feComponentTransfer>` +
+      `<feFuncR type="table" tableValues="${c2.r} ${c1.r}" />` +
+      `<feFuncG type="table" tableValues="${c2.g} ${c1.g}" />` +
+      `<feFuncB type="table" tableValues="${c2.b} ${c1.b}" />` +
+      `</feComponentTransfer>` +
+      `</filter>`
+    );
+  }
+
+  // Default: mono
+  return (
+    `<filter id="${id}" x="0%" y="0%" width="100%" height="100%">` +
+    `<feTurbulence type="fractalNoise" baseFrequency="${freq}" numOctaves="${oct}" stitchTiles="stitch" />` +
+    `<feColorMatrix type="saturate" values="0" />` +
+    `<feComponentTransfer>` +
+    `<feFuncR type="linear" slope="${c}" intercept="${intercept}" />` +
+    `<feFuncG type="linear" slope="${c}" intercept="${intercept}" />` +
+    `<feFuncB type="linear" slope="${c}" intercept="${intercept}" />` +
+    `</feComponentTransfer>` +
+    `</filter>`
+  );
+}
+
+function parseHexRgb01(hex) {
+  const m = String(hex || "#FFFFFF").trim().match(/^#([0-9a-f]{6})$/i);
+  if (!m) return { r: "1.000", g: "1.000", b: "1.000" };
+  return {
+    r: (parseInt(m[1].slice(0, 2), 16) / 255).toFixed(3),
+    g: (parseInt(m[1].slice(2, 4), 16) / 255).toFixed(3),
+    b: (parseInt(m[1].slice(4, 6), 16) / 255).toFixed(3),
+  };
+}
+
 function shapeGeometrySvg(node) {
   const x = node.x ?? 0;
   const y = node.y ?? 0;
@@ -204,7 +264,9 @@ function renderNode(node, canvas, uidRef) {
   const innerShadows = effects.filter((e) => e && e.type === "INNER_SHADOW" && e.visible !== false);
   const layerBlurs = effects.filter((e) => e && e.type === "LAYER_BLUR" && e.visible !== false);
   const bgBlurs = effects.filter((e) => e && e.type === "BACKGROUND_BLUR" && e.visible !== false);
+  const progBlurs = effects.filter((e) => e && e.type === "PROGRESSIVE_BLUR" && e.visible !== false);
   const noises = effects.filter((e) => e && e.type === "NOISE" && e.visible !== false);
+  const textures = effects.filter((e) => e && e.type === "TEXTURE" && e.visible !== false);
 
   const filterParts = [];
   for (const b of layerBlurs) {
@@ -264,13 +326,14 @@ function renderNode(node, canvas, uidRef) {
   }
 
   // Geometric nodes: rect, squircle, ellipse, path
-  const isBoxWithBgBlur = (node.type === "rect" || node.type === "squircle" || node.type === "ellipse") && bgBlurs.length > 0;
+  const isBoxWithBgBlur = (node.type === "rect" || node.type === "squircle" || node.type === "ellipse") && (bgBlurs.length > 0 || progBlurs.length > 0);
   if (isBoxWithBgBlur) {
     const x = node.x ?? 0;
     const y = node.y ?? 0;
     const w = node.width ?? canvas;
     const h = node.height ?? canvas;
     const bgBlur = bgBlurs[bgBlurs.length - 1];
+    const progBlur = progBlurs[progBlurs.length - 1];
     const br =
       node.type === "ellipse"
         ? "50%"
@@ -284,6 +347,17 @@ function renderNode(node, canvas, uidRef) {
       return `<div style="position:absolute;inset:0;background:${fillToCss(f)};opacity:${fOp};mix-blend-mode:${fBm};"></div>`;
     });
 
+    // Support NOISE directly inside frosted glass nodes (Frosted Glass Grain)
+    const glassNoiseLayers = noises.map((nz) => {
+      const nId = `gnz-${uid()}`;
+      return `<svg style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:${nz.opacity ?? 0.06};mix-blend-mode:${nz.blendMode || "overlay"};" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><defs>${buildNoiseFilterSvg(nz, nId)}</defs><rect width="${w}" height="${h}" filter="url(#${nId})" /></svg>`;
+    });
+
+    // Optional Progressive Background Blur ramp overlay
+    const progLayer = progBlur
+      ? `<div style="position:absolute;inset:0;backdrop-filter:blur(${((progBlur.endRadius ?? 32) / 2).toFixed(2)}px) saturate(${progBlur.saturate ?? 135}%);-webkit-backdrop-filter:blur(${((progBlur.endRadius ?? 32) / 2).toFixed(2)}px) saturate(${progBlur.saturate ?? 135}%);mask-image:linear-gradient(${progBlur.angle ?? 180}deg, transparent 0%, black 100%);-webkit-mask-image:linear-gradient(${progBlur.angle ?? 180}deg, transparent 0%, black 100%);pointer-events:none;"></div>`
+      : "";
+
     const boxShadows = [
       ...dropShadows.map((s) => `${s.x ?? 0}px ${s.y ?? 8}px ${s.blur ?? 16}px ${s.spread ?? 0}px ${s.color || "rgba(0,0,0,0.25)"}`),
       ...innerShadows.map((s) => `inset ${s.x ?? 0}px ${s.y ?? 4}px ${s.blur ?? 12}px ${s.spread ?? 0}px ${s.color || "rgba(255,255,255,0.3)"}`),
@@ -295,16 +369,18 @@ function renderNode(node, canvas, uidRef) {
       ? `<svg width="0" height="0" style="position:absolute"><defs><clipPath id="${clipSquircleId}" clipPathUnits="userSpaceOnUse"><path d="${buildSquircleRectPath(0, 0, w, h)}" /></clipPath></defs></svg>`
       : "";
     const sqClip = clipSquircleId ? `clip-path:url(#${clipSquircleId});` : `border-radius:${br};`;
+    const baseBlurCss = bgBlur
+      ? `backdrop-filter:blur(${((bgBlur.radius ?? 24) / 2).toFixed(2)}px) saturate(${bgBlur.saturate ?? 135}%);-webkit-backdrop-filter:blur(${((bgBlur.radius ?? 24) / 2).toFixed(2)}px) saturate(${bgBlur.saturate ?? 135}%);`
+      : "";
 
     return `${sqDefs}<div class="node-glass" style="
       left:${x}px; top:${y}px; width:${w}px; height:${h}px;
       ${sqClip}
       ${borderCss}
       box-shadow:${boxShadows.length ? boxShadows.join(", ") : "none"};
-      backdrop-filter:blur(${((bgBlur.radius ?? 24) / 2).toFixed(2)}px) saturate(${bgBlur.saturate ?? 135}%);
-      -webkit-backdrop-filter:blur(${((bgBlur.radius ?? 24) / 2).toFixed(2)}px) saturate(${bgBlur.saturate ?? 135}%);
+      ${baseBlurCss}
       opacity:${opacity}; mix-blend-mode:${blendMode}; ${wrapperTransform}
-    ">${bgLayers.join("")}</div>`;
+    ">${progLayer}${bgLayers.join("")}${glassNoiseLayers.join("")}</div>`;
   }
 
   // Precision SVG vector rendering (supports exact contour INNER_SHADOW, multi-fill stack, inside/center/outside strokes, clipped NOISE)
@@ -327,25 +403,27 @@ function renderNode(node, canvas, uidRef) {
     body.push(`<use href="#${shapeId}" fill="${ref}" fill-opacity="${fOp}" style="mix-blend-mode:${fBm}" />`);
   }
 
-  // 2. Clipped NOISE effect(s) with calibrated contrast
+  // 2. Clipped NOISE effect(s) (mono | duo | multi)
   for (const nz of noises) {
     const nId = `nz-${uid()}`;
-    const c = Number(nz.contrast ?? 1.8);
-    const intercept = ((1 - c) / 2).toFixed(3);
-    defs.push(
-      `<filter id="${nId}" x="0%" y="0%" width="100%" height="100%">` +
-        `<feTurbulence type="fractalNoise" baseFrequency="${nz.frequency ?? 0.85}" numOctaves="${nz.octaves ?? 3}" stitchTiles="stitch" />` +
-        `<feColorMatrix type="saturate" values="0" />` +
-        `<feComponentTransfer>` +
-        `<feFuncR type="linear" slope="${c}" intercept="${intercept}" />` +
-        `<feFuncG type="linear" slope="${c}" intercept="${intercept}" />` +
-        `<feFuncB type="linear" slope="${c}" intercept="${intercept}" />` +
-        `</feComponentTransfer>` +
-        `</filter>`
-    );
+    defs.push(buildNoiseFilterSvg(nz, nId));
     body.push(
       `<rect x="0" y="0" width="${canvas}" height="${canvas}" filter="url(#${nId})" clip-path="url(#${clipId})" opacity="${nz.opacity ?? 0.06}" style="mix-blend-mode:${nz.blendMode || "overlay"}" />`
     );
+  }
+
+  // 2b. Optional Figma TEXTURE displacement effect
+  let texFilterAttr = "";
+  if (textures.length > 0) {
+    const tex = textures[textures.length - 1];
+    const tId = `tx-${uid()}`;
+    defs.push(
+      `<filter id="${tId}" x="-5%" y="-5%" width="110%" height="110%">` +
+        `<feTurbulence type="fractalNoise" baseFrequency="${tex.frequency ?? 0.04}" numOctaves="${tex.octaves ?? 2}" result="disp" />` +
+        `<feDisplacementMap in="SourceGraphic" in2="disp" scale="${tex.scale ?? 4}" xChannelSelector="R" yChannelSelector="G" />` +
+        `</filter>`
+    );
+    texFilterAttr = ` filter="url(#${tId})"`;
   }
 
   // 3. True contour-accurate Figma INNER_SHADOW effect(s)
@@ -390,21 +468,24 @@ function renderNode(node, canvas, uidRef) {
       if (def) defs.push(def);
       strokeRef = ref;
     }
+    const dashAttr = Array.isArray(st.dashPattern) && st.dashPattern.length ? ` stroke-dasharray="${st.dashPattern.join(" ")}"` : "";
+    const capAttr = st.linecap ? ` stroke-linecap="${st.linecap}"` : "";
+    const joinAttr = st.linejoin ? ` stroke-linejoin="${st.linejoin}"` : "";
     if (align === "inside") {
       // Double width + clip to shape interior = exact Figma inside stroke
       body.push(
-        `<use href="#${shapeId}" fill="none" stroke="${strokeRef}" stroke-width="${width * 2}" stroke-opacity="${stOp}" clip-path="url(#${clipId})" />`
+        `<use href="#${shapeId}" fill="none" stroke="${strokeRef}" stroke-width="${width * 2}" stroke-opacity="${stOp}"${dashAttr}${capAttr}${joinAttr} clip-path="url(#${clipId})" />`
       );
     } else {
       body.push(
-        `<use href="#${shapeId}" fill="none" stroke="${strokeRef}" stroke-width="${width}" stroke-opacity="${stOp}" />`
+        `<use href="#${shapeId}" fill="none" stroke="${strokeRef}" stroke-width="${width}" stroke-opacity="${stOp}"${dashAttr}${capAttr}${joinAttr} />`
       );
     }
   }
 
   return `<svg class="node-svg" viewBox="0 0 ${canvas} ${canvas}" width="${canvas}" height="${canvas}" style="${wrapperStyle}">
     <defs>${defs.join("")}</defs>
-    ${body.join("\n")}
+    <g${texFilterAttr}>${body.join("\n")}</g>
   </svg>`;
 }
 

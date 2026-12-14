@@ -121,6 +121,15 @@
           "saturate": 150
         },
         {
+          "type": "NOISE",
+          "mode": "mono",
+          "frequency": 0.92,
+          "octaves": 3,
+          "contrast": 1.8,
+          "opacity": 0.055,
+          "blendMode": "overlay"
+        },
+        {
           "type": "INNER_SHADOW",
           "x": 0,
           "y": 4,

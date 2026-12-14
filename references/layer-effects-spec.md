@@ -80,15 +80,17 @@ Supported fill types:
 
 ---
 
-## 4. `effects[]` — Figma's 5 Native Optical Effects
+## 4. `effects[]` — Figma's 7 Native Optical Effects
 
 | Effect `type` | Parameters | Exact Visual Role |
 | :--- | :--- | :--- |
-| **`INNER_SHADOW`** | `{ x, y, blur, spread?, color, blendMode? }` | Feathered edge curvature, soft top catchlight bevel, and recessed depth—**the real way Apple/Figma icons get edge sheen without hard borders**. |
+| **`INNER_SHADOW`** | `{ x, y, blur, spread?, color, blendMode? }` | Feathered 360° Fresnel edge curvature, soft top catchlight bevel, and recessed depth—replaces hard borders. |
 | **`DROP_SHADOW`** | `{ x, y, blur, spread?, color }` | Physical contact elevation or subtle ambient cast shadow beneath foreground geometry. |
 | **`LAYER_BLUR`** | `{ radius }` | Gaussian blur applied to the node itself—essential for soft glowing halos, diffused ambient shadows, and feathered light orbs. |
 | **`BACKGROUND_BLUR`** | `{ radius, saturate? }` | Real optical frosted glass (`backdrop-filter: blur(Npx)`) refracting underlying layers. |
-| **`NOISE`** | `{ frequency?, octaves?, opacity, blendMode? }` | Fine tactile surface grain (matte anodized aluminum, stone, or paper) rendered via SVG `<feTurbulence>`. |
+| **`PROGRESSIVE_BLUR`** | `{ endRadius, angle?, saturate? }` | Directional blur ramp (`0 → endRadius` along `angle`) via CSS `mask-image`, replicating Figma 2025 Progressive Blur. |
+| **`NOISE`** | `{ mode?: "mono"\|"duo"\|"multi", frequency?, octaves?, contrast?, opacity, blendMode?, color1?, color2? }` | Fine tactile surface grain (anodized matte, frosted glass grain, two-tone duo noise, or color film grain)—works on both vector shapes and `BACKGROUND_BLUR` glass layers. |
+| **`TEXTURE`** | `{ frequency?, octaves?, scale? }` | Organic surface displacement (`feTurbulence` + `feDisplacementMap`), replicating Figma 2025 Texture roughness. |
 
 ---
 

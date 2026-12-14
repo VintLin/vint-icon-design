@@ -47,6 +47,50 @@ test("compileIconHtml faithfully compiles Figma fills[], strokes[], INNER_SHADOW
   const acrylic = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "examples", "soft-acrylic.icon.json"), "utf8"));
   const acrylicHtml = compileIconHtml(acrylic);
   assert.ok(/blur\(\d+\.\d+px\)/.test(acrylicHtml)); // LAYER_BLUR compiled to CSS blur()
+
+  // Verify Figma 2025 effects: duo/multi NOISE, glass NOISE, PROGRESSIVE_BLUR, TEXTURE, dashed stroke
+  const advHtml = compileIconHtml({
+    schemaVersion: "2.0",
+    kind: "app-icon",
+    name: "adv",
+    canvas: 1024,
+    mask: { shape: "apple-squircle" },
+    children: [
+      {
+        id: "tex",
+        type: "rect",
+        x: 0,
+        y: 0,
+        width: 1024,
+        height: 1024,
+        fills: [{ type: "SOLID", color: "#111111" }],
+        strokes: [{ color: "#FFFFFF", width: 2, dashPattern: [8, 4], linecap: "round" }],
+        effects: [
+          { type: "NOISE", mode: "duo", color1: "#FFFFFF", color2: "#111111", opacity: 0.08 },
+          { type: "NOISE", mode: "multi", opacity: 0.05 },
+          { type: "TEXTURE", frequency: 0.04, scale: 3 },
+        ],
+      },
+      {
+        id: "prog",
+        type: "rect",
+        x: 200,
+        y: 200,
+        width: 600,
+        height: 600,
+        cornerRadius: 80,
+        fills: [{ type: "SOLID", color: "rgba(255,255,255,0.2)" }],
+        effects: [
+          { type: "PROGRESSIVE_BLUR", endRadius: 36, angle: 180 },
+          { type: "NOISE", mode: "mono", opacity: 0.06 },
+        ],
+      },
+    ],
+  });
+  assert.ok(advHtml.includes("feDisplacementMap"));
+  assert.ok(advHtml.includes('stroke-dasharray="8 4"'));
+  assert.ok(advHtml.includes("mask-image:linear-gradient(180deg"));
+  assert.ok(advHtml.includes("gnz-")); // Frosted glass grain inside glass node
 });
 
 test("verifyIconSpec validates Figma v2 specs and flags invalid types, heavy noise, or leaked paths", () => {

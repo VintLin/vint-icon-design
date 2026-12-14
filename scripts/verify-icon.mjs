@@ -31,7 +31,7 @@ const FORBIDDEN_PATTERNS = [
 
 const VALID_MASK_SHAPES = new Set(["apple-squircle", "rounded-rect", "circle", "none"]);
 const VALID_NODE_TYPES = new Set(["rect", "squircle", "ellipse", "path", "text", "group"]);
-const VALID_EFFECT_TYPES = new Set(["INNER_SHADOW", "DROP_SHADOW", "LAYER_BLUR", "BACKGROUND_BLUR", "NOISE"]);
+const VALID_EFFECT_TYPES = new Set(["INNER_SHADOW", "DROP_SHADOW", "LAYER_BLUR", "BACKGROUND_BLUR", "PROGRESSIVE_BLUR", "NOISE", "TEXTURE"]);
 
 export function parseViewBox(svgOpenTag) {
   const m = svgOpenTag.match(/\bviewBox\s*=\s*["']([^"']+)["']/i);
