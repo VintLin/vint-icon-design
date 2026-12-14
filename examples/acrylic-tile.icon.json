@@ -1,0 +1,85 @@
+{
+  "schemaVersion": "1.0",
+  "kind": "app-icon",
+  "name": "acrylic-tile",
+  "canvas": 1024,
+  "description": "Unified layer template configured with clean light base, floating tinted translucent acrylic plate, colored ambient shadow, and upper-left specular glint.",
+  "layers": {
+    "mask": {
+      "shape": "apple-squircle",
+      "inset": 0
+    },
+    "base": {
+      "fill": {
+        "type": "linear-gradient",
+        "angle": 180,
+        "stops": [
+          { "offset": "0%", "color": "#FFFFFF" },
+          { "offset": "100%", "color": "#F5F6F8" }
+        ]
+      },
+      "sheen": {
+        "enabled": false
+      },
+      "noise": {
+        "enabled": false
+      },
+      "rimBevel": {
+        "enabled": true,
+        "width": 5,
+        "topColor": "rgba(9, 9, 11, 0.08)",
+        "midColor": "rgba(9, 9, 11, 0.08)",
+        "bottomColor": "rgba(9, 9, 11, 0.11)"
+      }
+    },
+    "plate": {
+      "enabled": true,
+      "shape": "rounded-rect",
+      "x": 202,
+      "y": 202,
+      "width": 620,
+      "height": 620,
+      "rx": 122,
+      "fill": {
+        "type": "linear-gradient",
+        "angle": 142,
+        "stops": [
+          { "offset": "0%", "color": "#8DC6FF" },
+          { "offset": "52%", "color": "#64A8FF" },
+          { "offset": "100%", "color": "#458EF7" }
+        ]
+      },
+      "glass": {
+        "enabled": true,
+        "blur": 14,
+        "saturate": 120,
+        "borderColor": "rgba(255, 255, 255, 0.72)",
+        "borderWidth": 3
+      },
+      "shadow": {
+        "dx": 10,
+        "dy": 28,
+        "blur": 58,
+        "spread": -4,
+        "color": "rgba(59, 130, 246, 0.42)"
+      },
+      "innerShadow": "inset 0 4px 10px rgba(255, 255, 255, 0.48), inset 0 -6px 16px rgba(37, 99, 235, 0.22)"
+    },
+    "symbol": {
+      "enabled": false
+    },
+    "accents": [
+      {
+        "enabled": true,
+        "type": "glint",
+        "x": 318,
+        "y": 318,
+        "r": 32,
+        "color": "#2563EB",
+        "glintColor": "#FFFFFF",
+        "glowRadius": 54,
+        "glowOpacity": 0.96
+      }
+    ]
+  }
+}

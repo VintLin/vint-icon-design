@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "schemaVersion": "1.0",
+  "kind": "ui-icon",
+  "name": "example-ui-icon",
+  "viewBox": "0 0 24 24",
+  "description": "Unified 24x24 functional UI icon template. Configure stroke weight, optical keyline, and monochrome/duotone layers without hardcoding a single brand palette.",
+  "construction": {
+    "canvas": 24,
+    "padding": 2,
+    "liveArea": 20,
+    "keyline": "square",
+    "angles": "45deg increments",
+    "detailBudget": "1 core metaphor, <= 4 primary primitives",
+    "motif": null
+  },
+  "layers": {
+    "backplate": {
+      "enabled": false,
+      "fill": "currentColor",
+      "fillOpacity": 0.14,
+      "svg": ""
+    },
+    "stroke": {
+      "color": "currentColor",
+      "width": 1.75,
+      "linecap": "round",
+      "linejoin": "round",
+      "outerRadius": 2,
+      "innerRadius": 1,
+      "svg": "<rect x=\"3.5\" y=\"3.5\" width=\"17\" height=\"17\" rx=\"2\" />"
+    }
+  }
+}

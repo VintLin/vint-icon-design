@@ -1,98 +1,92 @@
 ---
 name: vint-icon
-description: Design, verify, and export self-contained vector icons in a unified tactile visual language—covering (1) functional/UI icons (24×24 optical keylines, crisp round-cap strokes, currentColor & semantic duotone adaptation) and (2) App icons (1024×1024 squircle masters in Graphite Matte, Frosted Acrylic, or Ceramic Hairline materials with multi-platform PNG/favicon/ICO/ICNS/Tauri export). Use when designing a new desktop/web/mobile app icon, authoring custom UI or file-type SVG icon sets, auditing SVG icons, or exporting multi-platform icon bundles. Do not use for technical diagrams or charts (use vint-draw) or full-page UI layouts.
+description: Design, render, verify, and export icons using a unified parameterized layer-stack template—covering (1) Apple-spec 1024×1024 App Icons built from composable layers (exact Apple Continuous Squircle mask, directional gradient, fine noise/matte grain, inner rim bevel, drop/ambient shadows, real backdrop-filter frosted glass, and specular accents) with multi-platform PNG/ICO/ICNS/Tauri/Web/iOS/Android export, and (2) custom 24×24 functional UI icons & layered badges. Use when designing an app icon, authoring custom domain UI icons, running Light/Dark/Magenta QA contact sheets, or packaging multi-platform icon bundles. Do not use for technical diagrams/charts (use vint-draw) or generic utility button sets already covered by Lucide/SF Symbols.
 ---
 
-Produce clean, self-contained vector icons in two coordinated tracks—**Functional / UI Icons** (`24×24` optical grid) and **App Icons** (`1024×1024` master squircle)—backed by deterministic SVG validation (`scripts/verify-icon.mjs`) and multi-platform export (`scripts/export-icons.mjs`).
+Design and build icons as **composable geometric layers with tunable optical effects**—never hardcoded color presets—backed by exact Apple Continuous Squircle geometry, deterministic rendering (`scripts/render-icon.mjs`), Light/Dark/Magenta visual QA (`scripts/qa-sheet.mjs`), validation (`scripts/verify-icon.mjs`), and multi-platform export (`scripts/export-icons.mjs`).
 
 ## Core invariants
 
-1. **One visual family, two strict grids**: Author **UI icons** on `viewBox="0 0 24 24"` with a `2px` safe margin (`20×20` live area), `stroke-linecap="round"`, `stroke-linejoin="round"`, and `stroke="currentColor"`. Author **App icons** on `viewBox="0 0 1024 1024"` using a continuous squircle silhouette and optical foreground core (`~56–62%` of canvas).
-2. **One-symbol clarity & 16px legibility**: Every icon communicates **one unmistakable metaphor**. Never cram 3+ overlapping metaphors or tiny text into an App icon; maintain minimum primary cutout/stroke width `≥ 44px` on `1024×1024` (or `≥ 2px` gap on `24×24`) so silhouettes stay sharp at `16×16`.
-3. **Adaptive theming & semantic restraint**: Monochrome UI icons inherit theme color via `currentColor` with zero hardcoded hex fills. Duotone UI badges and App icons pull exclusively from [`references/design-tokens.json`](references/design-tokens.json) (neutral Graphite/Ceramic surfaces + at most one restrained Tailwind macaron accent).
-4. **Zero external dependencies in SVG**: Every SVG is self-contained XML—zero `<script>`, `<foreignObject>`, `<image>`, remote `@import`, event handlers, or local filesystem paths.
+1. **Template-driven, zero hardcoded colors or styles**: Start every icon from the unified parameter template ([`templates/app-icon.template.json`](templates/app-icon.template.json) or [`templates/ui-icon.template.json`](templates/ui-icon.template.json)). Derive colors, surface finish, and motif from the target product's brand—never force fixed preset palettes.
+2. **Exact Apple Continuous Squircle (`1024×1024`)**: App Icon masters default to full-bleed `1024×1024` RGBA with Apple's continuous superellipse mask (`78px` / `7.62%` 45° diagonal inset, straight tangent at `324px`, superellipse `n ≈ 4.4`).
+3. **One-symbol clarity & consistent key light**: Every icon communicates **one unmistakable metaphor** (`≥ 44px` minimum primary cutout on `1024px`, `≥ 2px` gap on `24×24`). Base gradient, rim bevel, drop shadows, glass refraction, and specular accents must agree on one key-light direction.
+4. **Mandatory contact-sheet QA**: Never ship an App Icon without inspecting it on **Light (`#FFFFFF`), Dark (`#050505`), Magenta (`#FF00FF` alpha check), and `64 / 32 / 16px` scale** via `scripts/qa-sheet.mjs`.
 
 ## Track selection
 
-Select the track before starting:
-- **Track A — Functional / UI Icons** (toolbar buttons, navigation glyphs, status indicators, file-type badges, semantic icon manifests): follow **Workflow A**.
-- **Track B — App Icons & Multi-Platform Bundles** (desktop/macOS/Windows/Tauri/Web/iOS/Android app icons, favicons, `.ico`/`.icns` packages): follow **Workflow B**.
-
-If a request asks for both (e.g., an app icon plus a matching set of sidebar/file icons), complete Track B first to lock the brand metaphor and accent color, then run Track A.
+- **Track A — App Icons & Multi-Platform Bundles (Primary)**: Desktop (macOS / Windows / Tauri), Web/PWA, iOS, and Android app icons built via the 5-layer template → follow **Workflow A**.
+- **Track B — Custom Functional / UI Icons & Badges**: Standard 16–24px utility buttons should reuse Lucide/Phosphor/SF Symbols + `icon-manifest.json`; use **Workflow B** when authoring custom domain symbols or layered semantic file badges on `24×24`.
 
 ---
 
-## Workflow A: Functional / UI Icons
+## Workflow A: App Icons (Layered Template → Render → QA → Export)
 
 Execute in order. Satisfy each step's exit check before moving on.
 
-### A1. Audit domain semantics and icon inventory
-List every required icon slot, its UI surface (`16px` compact / `20px` toolbar / `24px` default), and whether it is **monochrome stroke** (default) or **semantic duotone** (e.g., file-type or folder badges). Read [`references/ui-icon-spec.md`](references/ui-icon-spec.md) to lock stroke weight (`1.75` default; `2` when dropping into a Lucide set), keyline class (circle / square / vertical / horizontal), and manifest naming.
+### A1. Lock metaphor, brand palette, and layer configuration
+Read [`references/apple-icon-spec.md`](references/apple-icon-spec.md) and [`references/layer-effects-spec.md`](references/layer-effects-spec.md). Inspect the target project's existing tokens/brand (if any) and configure each layer of [`templates/app-icon.template.json`](templates/app-icon.template.json):
+- `mask`: `"apple-squircle"` (`inset: 0` full-bleed default; `inset: 100` only for legacy macOS inset).
+- `base`: surface gradient + optional `sheen`, `noise` (matte grain), and `rimBevel` (edge catchlight for dark/light dock contrast).
+- `plate` *(optional)*: floating card or capsule with `glass` (`backdrop-filter: blur()`), `shadow` (drop or colored ambient glow), and `innerShadow`.
+- `symbol`: clean boolean SVG paths (`mode: "svg"`) or geometric monogram (`mode: "text"`) with directional `shadow`.
+- `accents[]` *(optional)*: focal `glint` dot or minimal `svg` highlight/sparkle.
 
-*Done when*: each icon has a kebab-case ID, a single visual metaphor, a keyline shape, and a color mode (`currentColor` or semantic token).
+*Done when*: a project-specific `<name>.icon.json` exists with 1 clear metaphor, consistent key-light angle, and zero placeholder color tokens left.
 
-### A2. Author pixel-snapped `24×24` SVGs
-Build each icon on `viewBox="0 0 24 24"` inside the `[2, 22]` live area using integer or `0.5` coordinates, `fill="none"`, `stroke="currentColor"`, `stroke-linecap="round"`, and `stroke-linejoin="round"`. For multi-icon apps, maintain a single semantic `icon-manifest.json` mapping product concepts to icon filenames so metaphors never drift.
+### A2. Render the `1024×1024` master PNG and verify
+Compile and render the layer-stack spec to a transparent RGBA PNG, then run automated validation:
 
-*Done when*: every SVG sits cleanly inside the `20×20` optical keyline with balanced visual weight across siblings and zero hardcoded light-only hex strokes (unless explicitly a semantic duotone badge).
+```bash
+node scripts/render-icon.mjs path/to/app.icon.json --out path/to/icon-1024.png
+node scripts/verify-icon.mjs --strict path/to/app.icon.json path/to/icon-1024.png
+```
 
-### A3. Verify compliance and optical consistency
-Run the deterministic icon validator across all authored UI icons:
+*Done when*: `render-icon.mjs` outputs a `1024×1024` RGBA PNG and `verify-icon.mjs --strict` exits `0` with 0 errors/warnings.
+
+### A3. Run Contact-Sheet Visual QA
+Generate the 3-backdrop + 3-scale QA sheet and inspect the rendered PNG against [`references/qa-checklist.md`](references/qa-checklist.md):
+
+```bash
+node scripts/qa-sheet.mjs path/to/icon-1024.png --out /tmp/icon-qa.png
+```
+
+*Done when*: the squircle edge is clean on Magenta (`#FF00FF`), clearly separated on both `#FFFFFF` and `#050505`, lighting/glass/noise look cohesive, and the `16px` thumbnail stays recognizable.
+
+### A4. Export multi-platform bundle
+Read [`references/export-matrix.md`](references/export-matrix.md) to pick the target preset (`web`, `macos`, `tauri`, `ios`, `android`, or `all`) and run:
+
+```bash
+node scripts/export-icons.mjs path/to/icon-1024.png --preset tauri --out ./dist/icons
+```
+
+*Done when*: `export-icons.mjs` exits `0` with all required platform PNGs, `.ico`, and `.icns` (on macOS) generated.
+
+---
+
+## Workflow B: Custom Functional / UI Icons (`24×24`)
+
+### B1. Confirm library boundary and lock construction
+Read [`references/ui-icon-spec.md`](references/ui-icon-spec.md). Verify the icon is genuinely custom (not already in Lucide/SF Symbols). Configure [`templates/ui-icon.template.json`](templates/ui-icon.template.json) to lock `keyline` (`circle` / `square` / `vertical` / `horizontal`), `stroke.width` (`1.75` default; `2` for Lucide drop-in), and color mode (`currentColor` monochrome vs. layered duotone backplate).
+
+*Done when*: each icon has a kebab-case name, single metaphor, optical keyline, and stroke weight locked.
+
+### B2. Author `24×24` SVG and verify
+Author a self-contained `viewBox="0 0 24 24"` SVG inside the `[2, 22]` live area with `stroke-linecap="round"`, `stroke-linejoin="round"`, and `stroke="currentColor"` (plus optional `fill-opacity="0.14–0.20"` backplate for duotone badges). Run:
 
 ```bash
 node scripts/verify-icon.mjs --type ui --strict path/to/icons/
 ```
 
-Inspect the icons at `16px` and `24px` on both light (`#FFFFFF`) and dark (`#050505`) surfaces against [`references/qa-checklist.md`](references/qa-checklist.md).
-
-*Done when*: `verify-icon.mjs --type ui --strict` exits `0` with 0 errors/warnings and every icon passes the 16px optical weight check.
-
----
-
-## Workflow B: App Icons & Multi-Platform Export
-
-Execute in order. Satisfy each step's exit check before moving on.
-
-### B1. Lock brand metaphor, silhouette, and surface material
-Read [`references/app-icon-spec.md`](references/app-icon-spec.md) and [`references/design-tokens.json`](references/design-tokens.json). Choose:
-- **One primary mark**: geometric monogram, negative-space cutout, or minimal hardware/tool emblem.
-- **One surface recipe**:
-  1. **Graphite Matte** — brushed obsidian gradient + crisp top rim bevel + bold `#FFFFFF` floating/embossed glyph (best for pro developer/productivity tools).
-  2. **Frosted Acrylic** — luminous macaron-tinted rounded glass tile floating in the macOS optical inset with ambient colored shadow and a single specular highlight/jewel dot (best for calm consumer/media/capture tools).
-  3. **Ceramic Hairline** — light-first `#FFFFFF`/`#F4F4F2` ceramic squircle with `#09090B` ink geometry and a restrained single macaron accent (best for editorial/utility tools).
-
-*Done when*: metaphor, silhouette mode (full-bleed squircle vs. macOS inset tile), surface recipe, and accent token (0 or 1 accent) are locked.
-
-### B2. Author the `1024×1024` master SVG
-Construct a single self-contained `viewBox="0 0 1024 1024"` master SVG with exact squircle geometry, directional lighting gradients, crisp inner rim bevel, and optical-centered foreground glyph (safe core `~560–640px`, minimum feature width `≥ 44px`). Use unique gradient/filter IDs scoped to the icon name so multiple icons can safely coexist on a showcase page.
-
-*Done when*: the master SVG renders cleanly at `1024px`, `128px`, `32px`, and `16px` with clear figure-ground contrast and zero clipping.
-
-### B3. Verify master SVG and export platform bundle
-Validate the master SVG first:
-
-```bash
-node scripts/verify-icon.mjs --type app --strict path/to/icon.svg
-```
-
-Then read [`references/export-matrix.md`](references/export-matrix.md) to pick the target preset (`web`, `macos`, `tauri`, `ios`, `android`, or `all`) and run the deterministic exporter:
-
-```bash
-node scripts/export-icons.mjs path/to/icon.svg --preset tauri --out ./dist/icons
-```
-
-Preview the exported `1024px` master alongside `32px` and `16px` PNGs against [`references/qa-checklist.md`](references/qa-checklist.md).
-
-*Done when*: `verify-icon.mjs --type app --strict` exits `0`, `export-icons.mjs` exits `0` with all required platform sizes present (or reports an explicit host-platform notice if `.icns` is skipped off macOS), and the `16px` export remains recognizable.
+*Done when*: `verify-icon.mjs --type ui --strict` exits `0` with 0 errors/warnings and every icon reads cleanly at `16px` on Light & Dark backgrounds.
 
 ---
 
 ## Reference pointers
 
-- [`references/design-tokens.json`](references/design-tokens.json) — Light/dark neutral tokens, 5 restrained Tailwind macaron accents, Graphite Matte / Frosted Acrylic / Ceramic Hairline surface stops, and grid constants.
-- [`references/app-icon-spec.md`](references/app-icon-spec.md) — **Read in Step B1 & B2.** Continuous squircle path math, macOS optical safe zones, 3 surface material recipes, lighting/bevel rules, and 16px legibility thresholds.
-- [`references/ui-icon-spec.md`](references/ui-icon-spec.md) — **Read in Step A1 & A2.** `24×24` optical keylines, stroke weight system (`1.5` / `1.75` / `2`), `currentColor` vs. semantic duotone badges, and `icon-manifest.json` conventions.
-- [`references/export-matrix.md`](references/export-matrix.md) — **Read in Step B3.** Complete size tables for Web/Favicon, macOS `.icns`, Windows `.ico`, Tauri Desktop, iOS, and Android.
-- [`references/qa-checklist.md`](references/qa-checklist.md) — **Read in Step A3 & B3.** Binary pass/fail acceptance gates for UI icons, App icons, and exported bundles.
-- [`scripts/verify-icon.mjs`](scripts/verify-icon.mjs) — **Run in Step A3 & B3.** Zero-dependency Node.js validator for SVG structure, viewBox, grid/stroke discipline, safe zones, security tags, and path leaks.
-- [`scripts/export-icons.mjs`](scripts/export-icons.mjs) — **Run in Step B3.** Zero-dependency Node.js multi-platform exporter (PNG, multi-size `.ico`, macOS `.icns`, Web favicons, Tauri/iOS/Android sets) with graceful rasterizer detection.
+- [`templates/app-icon.template.json`](templates/app-icon.template.json) & [`templates/ui-icon.template.json`](templates/ui-icon.template.json) — Unified, palette-neutral layer-stack parameter templates.
+- [`references/apple-icon-spec.md`](references/apple-icon-spec.md) — **Read in Step A1.** Exact Apple Continuous Squircle path (`78px / 324px`), full-bleed standard, optical core, and 16px legibility thresholds.
+- [`references/layer-effects-spec.md`](references/layer-effects-spec.md) — **Read in Step A1.** Per-layer parameter tuning guide for gradients, noise grain, rim bevel, drop/ambient shadows, `backdrop-filter` frosted glass, and specular glints.
+- [`references/ui-icon-spec.md`](references/ui-icon-spec.md) — **Read in Step B1.** Library-first boundary, `24×24` keylines, stroke grammar, duotone layering, and `icon-manifest.json`.
+- [`references/export-matrix.md`](references/export-matrix.md) — **Read in Step A4.** Multi-platform size tables and rasterizer/resizer toolchain.
+- [`references/qa-checklist.md`](references/qa-checklist.md) — **Read in Step A3 & B2.** Binary pass/fail acceptance gates.
+- [`scripts/render-icon.mjs`](scripts/render-icon.mjs) · [`scripts/qa-sheet.mjs`](scripts/qa-sheet.mjs) · [`scripts/verify-icon.mjs`](scripts/verify-icon.mjs) · [`scripts/export-icons.mjs`](scripts/export-icons.mjs) — Zero-dependency deterministic toolchain.

@@ -2,13 +2,13 @@
 /**
  * vint-icon multi-platform icon exporter (zero external npm dependencies).
  *
- * Renders a master SVG to PNG sets, pure-JS multi-size Windows .ico, macOS .icns
- * (via iconutil on macOS), Web favicons, Tauri desktop icon bundles, iOS, and Android sets.
- * Automatically selects the highest-quality local rasterizer or degrades gracefully.
+ * Accepts EITHER a rendered 1024x1024 master `.png` OR a vector `.svg` master,
+ * and exports PNG sets, pure-JS multi-size Windows `.ico`, macOS `.icns` (via `iconutil`),
+ * Web favicons, Tauri `src-tauri/icons/`, iOS, and Android bundles.
  *
  * Usage:
- *   node scripts/export-icons.mjs <input.svg> [--preset web|macos|tauri|ios|android|all]
- *     [--sizes 16,32,64,...] [--out <dir>] [--backend auto|rsvg|resvg|magick|inkscape|chrome|qlmanage]
+ *   node scripts/export-icons.mjs <master.png|master.svg> [--preset web|macos|tauri|ios|android|all]
+ *     [--sizes 16,32,64,...] [--out <dir>] [--backend auto|rsvg|resvg|magick|inkscape|chrome|sips|qlmanage]
  *     [--color <hex>] [--keep-iconset] [--dry-run] [--json]
  */
 
@@ -94,9 +94,7 @@ const ANDROID_PNG_ENTRIES = [
 ];
 
 function whichCmd(cmd) {
-  if (cmd.startsWith("/")) {
-    return fs.existsSync(cmd) ? cmd : null;
-  }
+  if (cmd.startsWith("/")) return fs.existsSync(cmd) ? cmd : null;
   try {
     return execFileSync("which", [cmd], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim() || null;
   } catch {
@@ -104,9 +102,6 @@ function whichCmd(cmd) {
   }
 }
 
-/**
- * Probe available local rasterizers and packaging binaries.
- */
 export function detectToolchain() {
   const rsvg = whichCmd("rsvg-convert");
   const resvg = whichCmd("resvg");
@@ -124,88 +119,73 @@ export function detectToolchain() {
   const sips = whichCmd("sips");
   const iconutil = whichCmd("iconutil");
 
-  const availableBackends = [];
-  if (rsvg) availableBackends.push({ id: "rsvg", bin: rsvg, alpha: true });
-  if (resvg) availableBackends.push({ id: "resvg", bin: resvg, alpha: true });
-  if (magick) availableBackends.push({ id: "magick", bin: magick, alpha: true });
-  if (inkscape) availableBackends.push({ id: "inkscape", bin: inkscape, alpha: true });
-  if (chrome) availableBackends.push({ id: "chrome", bin: chrome, alpha: true });
-  if (qlmanage && sips) availableBackends.push({ id: "qlmanage", bin: qlmanage, sips, alpha: false });
+  const svgBackends = [];
+  if (rsvg) svgBackends.push({ id: "rsvg", bin: rsvg, alpha: true });
+  if (resvg) svgBackends.push({ id: "resvg", bin: resvg, alpha: true });
+  if (magick) svgBackends.push({ id: "magick", bin: magick, alpha: true });
+  if (inkscape) svgBackends.push({ id: "inkscape", bin: inkscape, alpha: true });
+  if (chrome) svgBackends.push({ id: "chrome", bin: chrome, alpha: true });
+  if (qlmanage && sips) svgBackends.push({ id: "qlmanage", bin: qlmanage, sips, alpha: false });
+
+  const pngBackends = [];
+  if (sips) pngBackends.push({ id: "sips", bin: sips, alpha: true });
+  if (magick) pngBackends.push({ id: "magick", bin: magick, alpha: true });
+  if (chrome) pngBackends.push({ id: "chrome", bin: chrome, alpha: true });
 
   return {
-    preferred: availableBackends[0] || null,
-    backends: availableBackends,
+    preferred: svgBackends[0] || null,
+    preferredPng: pngBackends[0] || null,
+    backends: svgBackends,
+    pngBackends,
     iconutil,
   };
 }
 
-/**
- * Build a spec-compliant Windows .ico binary buffer from PNG entries.
- * Each PNG is stored natively (PNG-in-ICO, supported by Windows Vista+, macOS, Linux, and all browsers).
- * @param {Array<{ size: number, buffer: Buffer }>} pngEntries
- */
 export function buildIcoBuffer(pngEntries) {
-  if (!pngEntries.length) {
-    throw new Error("buildIcoBuffer requires at least one PNG entry");
-  }
+  if (!pngEntries.length) throw new Error("buildIcoBuffer requires at least one PNG entry");
   const sorted = [...pngEntries].sort((a, b) => a.size - b.size);
-  const headerSize = 6;
-  const dirEntrySize = 16;
-  const header = Buffer.alloc(headerSize);
-  header.writeUInt16LE(0, 0); // reserved
-  header.writeUInt16LE(1, 2); // type: 1 = ICO
+  const header = Buffer.alloc(6);
+  header.writeUInt16LE(0, 0);
+  header.writeUInt16LE(1, 2);
   header.writeUInt16LE(sorted.length, 4);
 
-  const dirBuffers = [];
-  let offset = headerSize + dirEntrySize * sorted.length;
-
+  const dirs = [];
+  let offset = 6 + 16 * sorted.length;
   for (const entry of sorted) {
-    const dir = Buffer.alloc(dirEntrySize);
+    const dir = Buffer.alloc(16);
     const dim = entry.size >= 256 ? 0 : entry.size;
-    dir.writeUInt8(dim, 0); // width (0 means 256)
-    dir.writeUInt8(dim, 1); // height
-    dir.writeUInt8(0, 2); // color count
-    dir.writeUInt8(0, 3); // reserved
-    dir.writeUInt16LE(1, 4); // color planes
-    dir.writeUInt16LE(32, 6); // bits per pixel
+    dir.writeUInt8(dim, 0);
+    dir.writeUInt8(dim, 1);
+    dir.writeUInt8(0, 2);
+    dir.writeUInt8(0, 3);
+    dir.writeUInt16LE(1, 4);
+    dir.writeUInt16LE(32, 6);
     dir.writeUInt32LE(entry.buffer.length, 8);
     dir.writeUInt32LE(offset, 12);
-    dirBuffers.push(dir);
+    dirs.push(dir);
     offset += entry.buffer.length;
   }
-
-  return Buffer.concat([header, ...dirBuffers, ...sorted.map((e) => e.buffer)]);
+  return Buffer.concat([header, ...dirs, ...sorted.map((e) => e.buffer)]);
 }
 
-/**
- * Prepare SVG source for high-resolution rasterization (optional currentColor override & explicit dimensions).
- */
 export function prepareSvgForRaster(svgSrc, { color = null, targetSize = 1024 } = {}) {
   let out = svgSrc;
-  if (color) {
-    out = out.replace(/currentColor/g, color);
-  }
-  // Ensure explicit width/height at targetSize so headless canvas renders at crisp full vector resolution
+  if (color) out = out.replace(/currentColor/g, color);
   out = out.replace(/<svg\b([^>]*)>/i, (_full, attrs) => {
-    let cleaned = attrs.replace(/\s+(?:width|height)\s*=\s*["'][^"']*["']/gi, "");
+    const cleaned = attrs.replace(/\s+(?:width|height)\s*=\s*["'][^"']*["']/gi, "");
     return `<svg${cleaned} width="${targetSize}" height="${targetSize}">`;
   });
   return out;
 }
 
-/**
- * Compute planned files and required unique pixel sizes for a preset or custom sizes list.
- */
-export function planOutputs({ preset = "tauri", customSizes = null, baseName = "icon" }) {
+export function planOutputs({ preset = "tauri", customSizes = null, baseName = "icon", isSvgInput = true }) {
   const pngs = [];
   const icos = [];
   const icns = [];
   const extras = [];
 
   if (customSizes && customSizes.length > 0) {
-    for (const size of customSizes) {
-      pngs.push({ file: `${baseName}-${size}x${size}.png`, size });
-    }
+    for (const size of customSizes) pngs.push({ file: `${baseName}-${size}x${size}.png`, size });
   } else {
     const presets = preset === "all" ? ["web", "macos", "tauri", "ios", "android"] : [preset];
     const multi = preset === "all";
@@ -215,7 +195,7 @@ export function planOutputs({ preset = "tauri", customSizes = null, baseName = "
       if (p === "web") {
         for (const e of WEB_PNG_ENTRIES) pngs.push({ file: prefix("web", e.file), size: e.size });
         icos.push({ file: prefix("web", "favicon.ico"), sizes: [16, 32, 48] });
-        extras.push({ kind: "copy-svg", file: prefix("web", "favicon.svg") });
+        if (isSvgInput) extras.push({ kind: "copy-svg", file: prefix("web", "favicon.svg") });
         extras.push({ kind: "web-html", file: prefix("web", "head-tags.html") });
       } else if (p === "macos") {
         pngs.push({ file: prefix("macos", "icon.png"), size: 1024 });
@@ -240,19 +220,60 @@ export function planOutputs({ preset = "tauri", customSizes = null, baseName = "
   for (const ico of icos) for (const s of ico.sizes) sizeSet.add(s);
   if (icns.length > 0) for (const e of MACOS_ICONSET_ENTRIES) sizeSet.add(e.size);
 
-  return {
-    pngs,
-    icos,
-    icns,
-    extras,
-    uniqueSizes: [...sizeSet].sort((a, b) => a - b),
-  };
+  return { pngs, icos, icns, extras, uniqueSizes: [...sizeSet].sort((a, b) => a - b) };
 }
 
-/**
- * Rasterize SVG to a Map<size, Buffer> using the chosen backend.
- */
-function rasterizeSizes(svgSrc, sizes, backend, { color = null } = {}) {
+function resizePngSizes(pngPath, sizes, backend) {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "vint-icon-png-resize-"));
+  const results = new Map();
+  try {
+    if (backend.id === "sips") {
+      for (const size of sizes) {
+        const outPng = path.join(tmpDir, `${size}.png`);
+        execFileSync(backend.bin, ["-z", String(size), String(size), pngPath, "--out", outPng], { stdio: "ignore" });
+        results.set(size, fs.readFileSync(outPng));
+      }
+    } else if (backend.id === "magick") {
+      for (const size of sizes) {
+        const outPng = path.join(tmpDir, `${size}.png`);
+        execFileSync(backend.bin, [pngPath, "-resize", `${size}x${size}`, `PNG32:${outPng}`], { stdio: "ignore" });
+        results.set(size, fs.readFileSync(outPng));
+      }
+    } else if (backend.id === "chrome") {
+      const b64Png = fs.readFileSync(pngPath).toString("base64");
+      const htmlPath = path.join(tmpDir, "resize.html");
+      const html = `<!DOCTYPE html><html><body style="margin:0;background:transparent"><pre id="out"></pre><script>
+const sizes = ${JSON.stringify(sizes)};
+const img = new Image();
+img.onload = () => {
+  const out = {};
+  for (const s of sizes) {
+    const c = document.createElement('canvas'); c.width = s; c.height = s;
+    const ctx = c.getContext('2d'); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, 0, 0, s, s);
+    out[s] = c.toDataURL('image/png').split(',')[1];
+  }
+  document.getElementById('out').textContent = JSON.stringify(out);
+};
+img.src = 'data:image/png;base64,${b64Png}';
+</script></body></html>`;
+      fs.writeFileSync(htmlPath, html, "utf8");
+      const dom = execFileSync(
+        backend.bin,
+        ["--headless=new", "--disable-gpu", "--no-first-run", "--virtual-time-budget=3000", "--dump-dom", `file://${htmlPath}`],
+        { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 64 * 1024 * 1024 }
+      );
+      const m = dom.match(/<pre id="out">([\s\S]*?)<\/pre>/);
+      const parsed = JSON.parse(m[1].replace(/&quot;/g, '"').replace(/&amp;/g, "&"));
+      for (const size of sizes) results.set(size, Buffer.from(parsed[String(size)], "base64"));
+    }
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+  return results;
+}
+
+function rasterizeSvgSizes(svgSrc, sizes, backend, { color = null } = {}) {
   const maxSize = Math.max(...sizes, 1024);
   const preparedSvg = prepareSvgForRaster(svgSrc, { color, targetSize: maxSize });
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "vint-icon-export-"));
@@ -277,47 +298,32 @@ function rasterizeSizes(svgSrc, sizes, backend, { color = null } = {}) {
     } else if (backend.id === "magick") {
       for (const size of sizes) {
         const outPng = path.join(tmpDir, `${size}.png`);
-        execFileSync(
-          backend.bin,
-          ["-background", "none", tmpSvg, "-resize", `${size}x${size}`, `PNG32:${outPng}`],
-          { stdio: "ignore" }
-        );
+        execFileSync(backend.bin, ["-background", "none", tmpSvg, "-resize", `${size}x${size}`, `PNG32:${outPng}`], { stdio: "ignore" });
         results.set(size, fs.readFileSync(outPng));
       }
     } else if (backend.id === "inkscape") {
       for (const size of sizes) {
         const outPng = path.join(tmpDir, `${size}.png`);
-        execFileSync(
-          backend.bin,
-          [tmpSvg, "--export-type=png", `--export-width=${size}`, `--export-height=${size}`, `--export-filename=${outPng}`],
-          { stdio: "ignore" }
-        );
+        execFileSync(backend.bin, [tmpSvg, "--export-type=png", `--export-width=${size}`, `--export-height=${size}`, `--export-filename=${outPng}`], { stdio: "ignore" });
         results.set(size, fs.readFileSync(outPng));
       }
     } else if (backend.id === "chrome") {
       const b64Svg = Buffer.from(preparedSvg, "utf8").toString("base64");
       const htmlPath = path.join(tmpDir, "raster.html");
-      const html = `<!DOCTYPE html><html><body style="margin:0;padding:0;background:transparent">
-<pre id="out"></pre>
-<script>
+      const html = `<!DOCTYPE html><html><body style="margin:0;background:transparent"><pre id="out"></pre><script>
 const sizes = ${JSON.stringify(sizes)};
 const img = new Image();
 img.onload = () => {
   const out = {};
   for (const s of sizes) {
-    const c = document.createElement('canvas');
-    c.width = s; c.height = s;
-    const ctx = c.getContext('2d');
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
+    const c = document.createElement('canvas'); c.width = s; c.height = s;
+    const ctx = c.getContext('2d'); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(img, 0, 0, s, s);
     out[s] = c.toDataURL('image/png').split(',')[1];
   }
   document.getElementById('out').textContent = JSON.stringify(out);
 };
-img.onerror = () => {
-  document.getElementById('out').textContent = JSON.stringify({ error: 'Failed to decode SVG in browser' });
-};
+img.onerror = () => { document.getElementById('out').textContent = JSON.stringify({ error: 'SVG decode error' }); };
 img.src = 'data:image/svg+xml;base64,${b64Svg}';
 </script></body></html>`;
       fs.writeFileSync(htmlPath, html, "utf8");
@@ -327,23 +333,12 @@ img.src = 'data:image/svg+xml;base64,${b64Svg}';
         { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 64 * 1024 * 1024 }
       );
       const m = dom.match(/<pre id="out">([\s\S]*?)<\/pre>/);
-      if (!m || !m[1].trim()) {
-        throw new Error("Headless Chrome rasterizer returned empty output");
-      }
-      const decoded = m[1].replace(/&quot;/g, '"').replace(/&amp;/g, "&");
-      const parsed = JSON.parse(decoded);
-      if (parsed.error) {
-        throw new Error(parsed.error);
-      }
-      for (const size of sizes) {
-        results.set(size, Buffer.from(parsed[String(size)], "base64"));
-      }
+      const parsed = JSON.parse(m[1].replace(/&quot;/g, '"').replace(/&amp;/g, "&"));
+      if (parsed.error) throw new Error(parsed.error);
+      for (const size of sizes) results.set(size, Buffer.from(parsed[String(size)], "base64"));
     } else if (backend.id === "qlmanage") {
       execFileSync(backend.bin, ["-t", "-s", String(maxSize), "-o", tmpDir, tmpSvg], { stdio: "ignore" });
       const basePng = path.join(tmpDir, "master.svg.png");
-      if (!fs.existsSync(basePng)) {
-        throw new Error("qlmanage failed to render master PNG");
-      }
       for (const size of sizes) {
         const outPng = path.join(tmpDir, `${size}.png`);
         execFileSync(backend.sips, ["-z", String(size), String(size), basePng, "--out", outPng], { stdio: "ignore" });
@@ -353,37 +348,25 @@ img.src = 'data:image/svg+xml;base64,${b64Svg}';
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
-
   return results;
 }
 
-function buildWebHeadSnippet() {
-  return [
-    '<link rel="icon" href="/favicon.ico" sizes="any" />',
-    '<link rel="icon" href="/favicon.svg" type="image/svg+xml" />',
+function buildWebHeadSnippet(includeSvg) {
+  const lines = ['<link rel="icon" href="/favicon.ico" sizes="any" />'];
+  if (includeSvg) lines.push('<link rel="icon" href="/favicon.svg" type="image/svg+xml" />');
+  lines.push(
     '<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />',
     '<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />',
     '<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />',
-    "",
-  ].join("\n");
+    ""
+  );
+  return lines.join("\n");
 }
 
 function buildIosContentsJson() {
-  return JSON.stringify(
-    {
-      images: [
-        { filename: "AppIcon-1024.png", idiom: "universal", platform: "ios", size: "1024x1024" },
-      ],
-      info: { author: "vint-icon", version: 1 },
-    },
-    null,
-    2
-  ) + "\n";
+  return JSON.stringify({ images: [{ filename: "AppIcon-1024.png", idiom: "universal", platform: "ios", size: "1024x1024" }], info: { author: "vint-icon", version: 1 } }, null, 2) + "\n";
 }
 
-/**
- * Main programmatic export entry point.
- */
 export function exportIcons({
   inputPath,
   outDir,
@@ -395,48 +378,38 @@ export function exportIcons({
   dryRun = false,
 }) {
   const resolvedInput = path.resolve(inputPath);
-  if (!fs.existsSync(resolvedInput)) {
-    throw new Error(`Input SVG not found: ${inputPath}`);
-  }
-  const svgSrc = fs.readFileSync(resolvedInput, "utf8");
-  const baseName = path.basename(resolvedInput, ".svg");
-  const plan = planOutputs({ preset, customSizes, baseName });
+  if (!fs.existsSync(resolvedInput)) throw new Error(`Input icon not found: ${inputPath}`);
+
+  const ext = path.extname(resolvedInput).toLowerCase();
+  const isSvg = ext === ".svg";
+  const isPng = ext === ".png";
+  if (!isSvg && !isPng) throw new Error(`Unsupported input format "${ext}". Expected .png or .svg`);
+
+  const baseName = path.basename(resolvedInput, ext);
+  const plan = planOutputs({ preset, customSizes, baseName, isSvgInput: isSvg });
   const toolchain = detectToolchain();
 
-  let backend = toolchain.preferred;
+  const pool = isPng ? toolchain.pngBackends : toolchain.backends;
+  let backend = isPng ? toolchain.preferredPng : toolchain.preferred;
   if (backendName !== "auto") {
-    backend = toolchain.backends.find((b) => b.id === backendName) || null;
+    backend = pool.find((b) => b.id === backendName) || null;
     if (!backend) {
-      throw new Error(
-        `Requested backend "${backendName}" is not installed. Available: ${
-          toolchain.backends.map((b) => b.id).join(", ") || "none"
-        }`
-      );
+      throw new Error(`Requested backend "${backendName}" is not installed. Available: ${pool.map((b) => b.id).join(", ") || "none"}`);
     }
   }
 
   const warnings = [];
   if (dryRun) {
-    if (!backend) {
-      warnings.push(
-        "No SVG rasterizer found on PATH. Install librsvg (rsvg-convert), resvg, ImageMagick (magick), Inkscape, or Chrome/Chromium to run real exports."
-      );
-    }
-    if (plan.icns.length > 0 && !toolchain.iconutil) {
-      warnings.push("iconutil is only available on macOS; .icns generation will be skipped and .iconset PNGs retained.");
-    }
+    if (!backend) warnings.push("No compatible local image processor found on PATH.");
+    if (plan.icns.length > 0 && !toolchain.iconutil) warnings.push("iconutil is only available on macOS; .icns will be skipped and .iconset PNGs retained.");
     return {
       dryRun: true,
       input: path.basename(resolvedInput),
+      inputType: isPng ? "png" : "svg",
       preset: customSizes ? "custom" : preset,
       backend: backend ? backend.id : null,
       iconutilAvailable: Boolean(toolchain.iconutil),
-      plannedFiles: [
-        ...plan.pngs.map((p) => p.file),
-        ...plan.icos.map((i) => i.file),
-        ...plan.icns.map((i) => i.file),
-        ...plan.extras.map((e) => e.file),
-      ],
+      plannedFiles: [...plan.pngs.map((p) => p.file), ...plan.icos.map((i) => i.file), ...plan.icns.map((i) => i.file), ...plan.extras.map((e) => e.file)],
       uniqueSizes: plan.uniqueSizes,
       warnings,
     };
@@ -444,104 +417,70 @@ export function exportIcons({
 
   if (!backend) {
     throw new Error(
-      "No local SVG-to-PNG rasterizer found. Install one of:\n" +
-        "  - macOS:  brew install librsvg   (or install Google Chrome)\n" +
-        "  - Linux:  sudo apt install librsvg2-bin   (or resvg / imagemagick / chromium)\n" +
-        "  - Or run with --dry-run to inspect the export plan without rasterizing."
+      `No local ${isPng ? "PNG resizer" : "SVG rasterizer"} found. Install ImageMagick (magick), librsvg (rsvg-convert), or Chrome/Chromium.`
     );
   }
-
   if (!backend.alpha) {
-    warnings.push(
-      `Using fallback rasterizer "${backend.id}" which may flatten transparent backgrounds to white. Install rsvg-convert, resvg, or Chrome for full alpha transparency.`
-    );
+    warnings.push(`Using fallback backend "${backend.id}" which may flatten alpha transparency to white.`);
   }
 
   const resolvedOut = path.resolve(outDir);
   fs.mkdirSync(resolvedOut, { recursive: true });
 
-  const rasterMap = rasterizeSizes(svgSrc, plan.uniqueSizes, backend, { color });
-  const written = [];
+  const svgSrc = isSvg ? fs.readFileSync(resolvedInput, "utf8") : null;
+  const rasterMap = isPng
+    ? resizePngSizes(resolvedInput, plan.uniqueSizes, backend)
+    : rasterizeSvgSizes(svgSrc, plan.uniqueSizes, backend, { color });
 
+  const written = [];
   for (const item of plan.pngs) {
     const dest = path.join(resolvedOut, item.file);
     fs.mkdirSync(path.dirname(dest), { recursive: true });
     fs.writeFileSync(dest, rasterMap.get(item.size));
     written.push(item.file);
   }
-
   for (const ico of plan.icos) {
     const dest = path.join(resolvedOut, ico.file);
     fs.mkdirSync(path.dirname(dest), { recursive: true });
-    const icoBuf = buildIcoBuffer(ico.sizes.map((size) => ({ size, buffer: rasterMap.get(size) })));
-    fs.writeFileSync(dest, icoBuf);
+    fs.writeFileSync(dest, buildIcoBuffer(ico.sizes.map((size) => ({ size, buffer: rasterMap.get(size) }))));
     written.push(ico.file);
   }
-
   for (const item of plan.icns) {
     const iconsetAbs = path.join(resolvedOut, item.iconsetDir);
     fs.mkdirSync(iconsetAbs, { recursive: true });
     for (const slot of MACOS_ICONSET_ENTRIES) {
       fs.writeFileSync(path.join(iconsetAbs, slot.file), rasterMap.get(slot.size));
     }
-
     if (toolchain.iconutil) {
       const dest = path.join(resolvedOut, item.file);
       execFileSync(toolchain.iconutil, ["-c", "icns", iconsetAbs, "-o", dest], { stdio: "ignore" });
       written.push(item.file);
-      if (!keepIconset) {
-        fs.rmSync(iconsetAbs, { recursive: true, force: true });
-      } else {
-        written.push(`${item.iconsetDir}/`);
-      }
+      if (!keepIconset) fs.rmSync(iconsetAbs, { recursive: true, force: true });
+      else written.push(`${item.iconsetDir}/`);
     } else {
-      warnings.push(`Skipped ${item.file} (iconutil not available on this OS); retained ${item.iconsetDir}/ PNGs.`);
+      warnings.push(`Skipped ${item.file} (iconutil unavailable on this OS); retained ${item.iconsetDir}/ PNGs.`);
       written.push(`${item.iconsetDir}/`);
     }
   }
-
   for (const extra of plan.extras) {
     const dest = path.join(resolvedOut, extra.file);
     fs.mkdirSync(path.dirname(dest), { recursive: true });
-    if (extra.kind === "copy-svg") {
-      fs.writeFileSync(dest, svgSrc, "utf8");
-    } else if (extra.kind === "web-html") {
-      fs.writeFileSync(dest, buildWebHeadSnippet(), "utf8");
-    } else if (extra.kind === "ios-contents") {
-      fs.writeFileSync(dest, buildIosContentsJson(), "utf8");
-    }
+    if (extra.kind === "copy-svg" && svgSrc) fs.writeFileSync(dest, svgSrc, "utf8");
+    else if (extra.kind === "web-html") fs.writeFileSync(dest, buildWebHeadSnippet(isSvg), "utf8");
+    else if (extra.kind === "ios-contents") fs.writeFileSync(dest, buildIosContentsJson(), "utf8");
     written.push(extra.file);
   }
 
   if (preset === "all") {
-    const manifestFile = "export-manifest.json";
     fs.writeFileSync(
-      path.join(resolvedOut, manifestFile),
-      JSON.stringify(
-        {
-          source: path.basename(resolvedInput),
-          preset,
-          backend: backend.id,
-          files: written,
-          warnings,
-        },
-        null,
-        2
-      ) + "\n",
+      path.join(resolvedOut, "export-manifest.json"),
+      JSON.stringify({ source: path.basename(resolvedInput), preset, backend: backend.id, files: written, warnings }, null, 2) + "\n",
       "utf8"
     );
-    written.push(manifestFile);
+    written.push("export-manifest.json");
   }
 
-  return {
-    dryRun: false,
-    input: path.basename(resolvedInput),
-    preset: customSizes ? "custom" : preset,
-    backend: backend.id,
-    alphaPreserved: backend.alpha,
-    written,
-    warnings,
-  };
+  return { dryRun: false, input: path.basename(resolvedInput), inputType: isPng ? "png" : "svg", preset: customSizes ? "custom" : preset, backend: backend.id, alphaPreserved: backend.alpha, written, warnings };
 }
 
 function main() {
@@ -561,51 +500,27 @@ function main() {
     if (a === "--preset" && args[i + 1]) preset = args[++i];
     else if (a === "--out" && args[i + 1]) outDir = args[++i];
     else if (a === "--sizes" && args[i + 1]) {
-      customSizes = args[++i]
-        .split(",")
-        .map((s) => Number(s.trim()))
-        .filter((n) => Number.isInteger(n) && n > 0 && n <= 4096);
-      if (customSizes.length === 0) {
-        console.error("Invalid --sizes list. Example: --sizes 16,32,64,128,256,512,1024");
-        process.exit(1);
-      }
+      customSizes = args[++i].split(",").map((s) => Number(s.trim())).filter((n) => Number.isInteger(n) && n > 0 && n <= 4096);
     } else if (a === "--backend" && args[i + 1]) backendName = args[++i];
     else if (a === "--color" && args[i + 1]) color = args[++i];
     else if (a === "--keep-iconset") keepIconset = true;
     else if (a === "--dry-run") dryRun = true;
     else if (a === "--json") jsonOut = true;
     else if (a === "-h" || a === "--help") {
-      console.log(
-        "Usage: node scripts/export-icons.mjs <input.svg> [--preset web|macos|tauri|ios|android|all] [--sizes 16,32,...] [--out <dir>] [--backend auto|rsvg|resvg|magick|inkscape|chrome|qlmanage] [--color <hex>] [--keep-iconset] [--dry-run] [--json]"
-      );
+      console.log("Usage: node scripts/export-icons.mjs <master.png|master.svg> [--preset web|macos|tauri|ios|android|all] [--sizes 16,32,...] [--out <dir>] [--backend auto|...] [--color <hex>] [--keep-iconset] [--dry-run] [--json]");
       process.exit(0);
-    } else if (!a.startsWith("-")) {
-      inputPath = a;
-    }
+    } else if (!a.startsWith("-")) inputPath = a;
   }
 
   if (!inputPath) {
-    console.error("Missing required <input.svg> argument. Run with --help for usage.");
+    console.error("Missing <master.png|master.svg> argument.");
     process.exit(1);
   }
-
   try {
-    const report = exportIcons({
-      inputPath,
-      outDir,
-      preset,
-      customSizes,
-      backendName,
-      color,
-      keepIconset,
-      dryRun,
-    });
-
-    if (jsonOut) {
-      console.log(JSON.stringify(report, null, 2));
-    } else if (report.dryRun) {
+    const report = exportIcons({ inputPath, outDir, preset, customSizes, backendName, color, keepIconset, dryRun });
+    if (jsonOut) console.log(JSON.stringify(report, null, 2));
+    else if (report.dryRun) {
       console.log(`DRY-RUN  ${report.input} (preset: ${report.preset}, backend: ${report.backend || "none"})`);
-      console.log(`Planned outputs (${report.plannedFiles.length}):`);
       for (const f of report.plannedFiles) console.log(`  - ${f}`);
       for (const w of report.warnings) console.log(`WARN: ${w}`);
     } else {

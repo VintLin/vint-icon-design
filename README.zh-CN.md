@@ -3,40 +3,47 @@
 </p>
 
 <p align="center">
-  <img src="./assets/readme/hero.svg" width="100%" alt="vint-icon：触感 App 图标与 24×24 功能 UI 图标设计、校验与多端导出 Skill">
+  <img src="./assets/readme/hero.svg" width="100%" alt="vint-icon：基于 Apple 规范的五层可配置图标引擎，支持磨砂、投影、毛玻璃、质检拼图与多端导出">
 </p>
 
 <p align="center">
   <a href="./SKILL.md"><img src="https://img.shields.io/badge/Agent_Skill-vint--icon-2563EB?style=flat-square" alt="Agent Skill vint-icon"></a>
   <img src="https://img.shields.io/badge/node-%3E%3D20-059669?style=flat-square" alt="Node.js 20+">
-  <img src="https://img.shields.io/badge/tracks-UI_%2B_App_Icons-18181B?style=flat-square" alt="UI 与 App 图标双工作流">
+  <img src="https://img.shields.io/badge/mask-Apple_Squircle_1024-18181B?style=flat-square" alt="Apple 超椭圆 1024">
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-52525B?style=flat-square" alt="MIT License"></a>
 </p>
 
-用统一的触感视觉语言设计、校验并导出自包含矢量 **App 图标**（`1024×1024` 连续超椭圆母版）与 **功能 / UI 图标**（`24×24` 光学关键线套组）——内置零依赖 Node.js 校验器，一键生成 Web、macOS、Windows、Tauri、iOS 与 Android 多端图标包。
+用**一套统一、无固定配色锁死的 5 层可配置模板**来设计、渲染、质检并导出图标——严格对齐 Apple `1024×1024` 连续超椭圆规范，各图层独立配置渐变、磨砂噪点、内阴影倒角、偏移投影、真实 `backdrop-filter` 毛玻璃与高光点，并一键打包 Web、macOS、Windows、Tauri、iOS 与 Android 图标集。
 
 ## 效果预览
 
-以下为严格按 `vint-icon` 规范生成的代表性成品（点击图片可查看原始 SVG）：
+以下三枚 `1024×1024` 透明 RGBA PNG 全部由 `scripts/render-icon.mjs` 基于**同一套分层模板**（[`templates/app-icon.template.json`](./templates/app-icon.template.json)）真实渲染产出，仅调整了各层设计参数：
 
 <p align="center">
-  <a href="./examples/app-icons-showcase.svg"><img src="./examples/app-icons-showcase.svg" width="49%" alt="App 图标成品展示：磨砂石墨、磨砂亚克力与瓷白细线三种材质及 32px/24px/16px 缩放清晰度对比"></a>
-  <a href="./examples/ui-icons-set.svg"><img src="./examples/ui-icons-set.svg" width="49%" alt="功能 UI 图标套组展示：12 枚 24×24 currentColor 圆角描边图标与 4 枚双色语义文件徽章"></a>
+  <a href="./examples/matte-aperture.icon.json"><img src="./examples/matte-aperture.png" width="30%" alt="哑光磨砂圆环 App 图标：方向渐变 + 细腻噪点颗粒 + 顶部倒角高光 + 投影白标"></a>
+  &nbsp;&nbsp;
+  <a href="./examples/glass-capsule.icon.json"><img src="./examples/glass-capsule.png" width="30%" alt="毛玻璃胶囊 App 图标：真实 backdrop-filter 模糊折射 + 白色高光玻璃边 + 四角星光点"></a>
+  &nbsp;&nbsp;
+  <a href="./examples/acrylic-tile.icon.json"><img src="./examples/acrylic-tile.png" width="30%" alt="半透明亚克力卡片 App 图标：纯白 Apple 超椭圆底板 + 彩色环境光晕投影 + 左上高光点"></a>
 </p>
 
-可直接用于校验与多端导出的独立母版 SVG：[`examples/app-mark-obsidian.svg`](./examples/app-mark-obsidian.svg) · [`examples/app-mark-acrylic.svg`](./examples/app-mark-acrylic.svg) · [`examples/ui-icon-layers.svg`](./examples/ui-icon-layers.svg)。
+对应图层配置文件：[`examples/matte-aperture.icon.json`](./examples/matte-aperture.icon.json) · [`examples/glass-capsule.icon.json`](./examples/glass-capsule.icon.json) · [`examples/acrylic-tile.icon.json`](./examples/acrylic-tile.icon.json) · 自定义 `24×24` UI 图标：[`examples/ui-layers.svg`](./examples/ui-layers.svg)。
 
 ## 核心功能
 
-- **双轨协同工作流**：完整覆盖 **功能 / UI 图标**（`24×24` 画板、`2px` 安全边距、`1.75px` 圆角 `currentColor` 描边，兼容 Lucide `2px`）与 **App 图标**（`1024×1024` 连续超椭圆、`≥ 44px` 负空间切口，保障 `16px` 依然清晰可辨）。
-- **三种招牌 App 材质配方**：沉淀 **磨砂石墨（Graphite Matte）**、**磨砂亚克力（Frosted Acrylic）** 与 **瓷白细线（Ceramic Hairline）** 三套可复用光影与色板蓝图，原生兼顾明暗两套系统 Dock 背景。
-- **确定性 SVG 校验器**：`scripts/verify-icon.mjs` 自动检查 XML 闭合、`viewBox` 比例、安全边距裁切、描边端点规范、暗黑适配、禁用危险标签（`<script>` / `<foreignObject>` / `<image>` / 外链）及本机路径泄漏。
-- **零依赖多端一键导出**：`scripts/export-icons.mjs` 直接从单张主 SVG 生成 PNG 套图、纯 JS 打包的多尺寸 `.ico`、macOS `.icns`（调用 `iconutil`）、Web Favicon、Tauri `src-tauri/icons/`、iOS 与 Android 图标集。
+- **统一参数化分层模板（不预设固定色板）**：提供 `mask` → `base` → `plate` → `symbol` → `accents[]` 五层结构化模板，按任意产品的品牌色、材质和隐喻自由配置各层参数。
+- **像素级拟合 Apple 连续超椭圆**：默认全幅 `1024×1024` 蒙版，精确拟合 Apple 连续圆角（45° 对角内缩 `78px` / `7.62%`，超椭圆指数 `n ≈ 4.4`），彻底告别普通圆角矩形的折角感。
+- **真实光学材质渲染引擎**：`scripts/render-icon.mjs` 将 `.icon.json` 编译为 HTML/CSS+SVG 并通过无头 Chrome 渲染出真 `backdrop-filter` 毛玻璃、`feTurbulence` 细腻磨砂颗粒、边缘倒角高光与多层次投影。
+- **明 / 暗 / 洋红三底色质检拼图**：`scripts/qa-sheet.mjs` 自动把渲染成品合成为白底、黑底、洋红透明底（检查毛边）与 `64 / 32 / 16px` 缩略清晰度对比板，交付前一眼排雷。
+- **零依赖多端一键打包**：`scripts/export-icons.mjs` 同时支持 `.png` 渲染母版与 `.svg` 矢量母版，一键产出 Web Favicon、纯 JS 多尺寸 `.ico`、macOS `.icns`、Tauri `src-tauri/icons/`、iOS 与 Android 图标集。
 
-| 图标类型 | 母版画板 | 色彩与明暗适配 | 确定性脚本 |
-| :--- | :---: | :--- | :--- |
-| **功能 / UI 图标** | `24×24`（`20×20` 有效区） | `stroke="currentColor"` 或明暗自适应双色语义徽章 | `node scripts/verify-icon.mjs --type ui --strict` |
-| **App 图标** | `1024×1024` 连续超椭圆 | 磨砂石墨 / 磨砂亚克力 / 瓷白细线 | `node scripts/verify-icon.mjs --type app --strict` + `export-icons.mjs` |
+| 图层 | 可调效果参数 | 典型职责 |
+| :---: | :--- | :--- |
+| **L0 · `mask`** | `apple-squircle`（`0` 全幅或 `100` 内缩）、`rounded-rect`、`circle` | Apple 精确超椭圆蒙版裁切 |
+| **L1 · `base`** | 纯色/线性/径向渐变、`sheen` 光泽、`noise` 磨砂颗粒、`rimBevel` 倒角 | 哑光石墨、拉丝金属或纯白底板 |
+| **L2 · `plate`** | 悬浮圆角卡片/胶囊、`glass` 毛玻璃模糊、`shadow`、`innerShadow` | 毛玻璃折射层或半透明悬浮卡片 |
+| **L3 · `symbol`** | 布尔矢量 SVG 路径或几何字母、`shadow` 偏移投影 | 高识别度前景核心图形 |
+| **L4 · `accents[]`** | `glint` 光学指示点 + 径向辉光，或自定义 `svg` 星芒/高光 | 视觉焦点与品牌专属母题 |
 
 ## 快速开始
 
@@ -49,36 +56,38 @@ npx skills add VintLin/vint-icon
 可直接复制的提示词示例：
 
 ```text
-使用 $vint-icon 为我的本地笔记桌面应用设计一枚 1024×1024 磨砂石墨风格的 App 图标，并导出一整套 Tauri 多端图标。
+使用 $vint-icon 基于本项目的品牌色配置一枚符合 Apple 规范的 1024×1024 分层 App 图标，生成明暗质检拼图并导出 Tauri 全套图标。
 ```
 
 ```text
-使用 $vint-icon 绘制 8 枚 24×24、1.75px 圆角描边的 currentColor 侧边栏 UI 图标，并生成一份 icon-manifest.json。
+使用 $vint-icon 设计一枚带细腻磨砂底板、中间悬浮毛玻璃胶囊和简洁几何主标的 App 图标。
 ```
 
 ```text
-使用 $vint-icon 审查 src/icons/ 目录下的全部 SVG 图标，排查安全边距、线宽不一致与暗黑模式适配问题。
+使用 $vint-icon 绘制 4 枚 24×24、1.75px 圆角描边的 currentColor 自定义功能图标，与现有 Lucide 图标库风格一致。
 ```
 
-也可以直接运行仓库内置的校验与导出脚本：
+也可以直接运行本地确定性工具链：
 
 ```bash
-# 严格校验 UI 与 App 图标
+# 1. 从分层配置文件渲染 1024×1024 透明 RGBA 母版 PNG
+node scripts/render-icon.mjs examples/glass-capsule.icon.json --out ./dist/icon-1024.png
+
+# 2. 严格校验分层配置、PNG 尺寸/透明通道与 SVG 图标
 node scripts/verify-icon.mjs --strict examples/
 
-# 仅预览导出清单（不写入文件）
-node scripts/export-icons.mjs examples/app-mark-obsidian.svg --preset tauri --dry-run
+# 3. 生成白底 / 黑底 / 洋红透明底 + 16px 质检拼图
+node scripts/qa-sheet.mjs examples/matte-aperture.png examples/glass-capsule.png examples/acrylic-tile.png --out ./dist/qa-sheet.png
 
-# 一键导出 Web 或 Tauri 全套图标
-node scripts/export-icons.mjs examples/app-mark-obsidian.svg --preset web --out ./dist/web-icons
-node scripts/export-icons.mjs examples/app-mark-obsidian.svg --preset tauri --out ./dist/tauri-icons
+# 4. 从渲染好的 PNG 母版一键导出 Tauri 或 Web 全套图标
+node scripts/export-icons.mjs examples/glass-capsule.png --preset tauri --out ./dist/tauri-icons
 ```
 
 ## 架构与文档
 
-- **运行要求**：Node.js `20+`，零 npm 第三方依赖。栅格化时自动按优先级探测本机 `rsvg-convert`、`resvg`、`magick`、`inkscape`、无头 Chrome/Chromium 或 macOS `qlmanage` + `sips`；`.ico` 由内置纯 JS 打包，`.icns` 在 macOS 上调用 `iconutil`（非 macOS 平台优雅保留 `.iconset` PNG 目录并给出清晰提示）。
-- **适用边界**：专注于 App 标志、功能 UI 图标、Favicon 与文件类型徽章；不用于技术架构图与数据图表（请使用 [`vint-draw`](https://github.com/VintLin/vint-draw)），也不用于写实 3D 渲染或整页界面排版。
-- **完整执行细则**：[`SKILL.md`](./SKILL.md) · [`references/app-icon-spec.md`](./references/app-icon-spec.md) · [`references/ui-icon-spec.md`](./references/ui-icon-spec.md) · [`references/export-matrix.md`](./references/export-matrix.md) · [`references/qa-checklist.md`](./references/qa-checklist.md)。
+- **运行要求**：Node.js `20+`，零 npm 第三方依赖。`render-icon.mjs` 与 `qa-sheet.mjs` 调用本机无头 Chrome/Chromium；`export-icons.mjs` 通过 macOS `sips`、ImageMagick 或 Chrome 缩放 PNG，内置纯 JS 打包 `.ico`，在 macOS 上通过 `iconutil` 生成 `.icns`（非 macOS 平台优雅保留 `.iconset/`）。
+- **适用边界**：专注于分层质感 App 图标与自定义 `24×24` 品牌功能图标/文件徽章；常规基础按钮（搜索、设置、关闭等）建议直接复用 Lucide/SF Symbols + `icon-manifest.json`；技术架构图与数据图表请使用 [`vint-draw`](https://github.com/VintLin/vint-draw)。
+- **完整执行细则**：[`SKILL.md`](./SKILL.md) · [`templates/app-icon.template.json`](./templates/app-icon.template.json) · [`references/apple-icon-spec.md`](./references/apple-icon-spec.md) · [`references/layer-effects-spec.md`](./references/layer-effects-spec.md) · [`references/ui-icon-spec.md`](./references/ui-icon-spec.md) · [`references/export-matrix.md`](./references/export-matrix.md) · [`references/qa-checklist.md`](./references/qa-checklist.md)。
 
 ## Star History
 

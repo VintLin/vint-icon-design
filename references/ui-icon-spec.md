@@ -1,104 +1,50 @@
 # Functional & UI Icon Specification (`24×24` Grid)
 
-This specification defines functional interface icons (toolbars, navigation, action buttons, status markers) and semantic file-type badges so every icon in an application feels drawn by one hand.
+## 1. Clear Scope Boundary (Library First)
+
+- **Standard utility buttons (`16–24px`)**: Prefer an established vector library (e.g., Lucide, Phosphor, SF Symbols) paired with a semantic `icon-manifest.json` so common actions (`search`, `settings`, `close`, `copy`) stay zero-maintenance.
+- **When to use `vint-icon` for UI icons**: Use `templates/ui-icon.template.json` when authoring **custom domain metaphors**, **branded product actions**, or **layered semantic file/entity badges** that standard libraries do not provide.
 
 ---
 
-## 1. Master Grid, Padding & Optical Keylines
+## 2. Master Grid & Optical Keylines (`24×24`)
 
-Author all functional UI icons on **`viewBox="0 0 24 24"`** (`width="24" height="24"`).
+Author custom UI icons on **`viewBox="0 0 24 24"`** (`2px` safe padding → `20×20` live area). Match each icon's silhouette to one of four optical keylines so circles, squares, and rectangles share equal perceived mass:
 
-- **Outer canvas**: `24×24`
-- **Safe margin (padding)**: `2px` on all four sides (`x ∈ [2, 22]`, `y ∈ [2, 22]`)
-- **Live drawing area**: `20×20`
-- **No edge clipping**: Remember strokes straddle the centerline by `stroke-width / 2` (`0.875px` for `1.75px` stroke, `1px` for `2px` stroke). Keep path coordinates within `[3, 21]` for closed outer shapes so the rendered stroke stays strictly inside `[2, 22]`.
-
-### Four Optical Keyline Shapes (Equal Visual Mass)
-
-Do not stretch every icon to `20×20`; match its silhouette to its optical keyline so circles, squares, and rectangles share equal perceived weight:
-
-| Keyline Shape | Centerline Bounds (`stroke-width="1.75–2"`) | Visual Footprints | Typical Icons |
-| :--- | :--- | :--- | :--- |
-| **Circle** | `cx="12" cy="12" r="9"` | `20×20` outer | Globe, clock, info, user-circle, record |
-| **Square** | `x="3.5" y="3.5" width="17" height="17" rx="2"` | `19×19` outer | App grid, stop, checkbox, frame |
-| **Vertical Rect** | `x="4.5" y="2.5" width="15" height="19" rx="2"` | `17×21` outer | Document, phone, bookmark, file |
-| **Horizontal Rect** | `x="2.5" y="4.5" width="19" height="15" rx="2"` | `21×17` outer | Mail, folder, terminal, monitor |
-
----
-
-## 2. Stroke, Cap, Join & Coordinate Discipline
-
-| Property | Canonical Value | Notes |
+| Keyline Shape | Centerline Bounds (`stroke-width: 1.75–2`) | Typical Icons |
 | :--- | :--- | :--- |
-| **`stroke-width`** | **`1.75`** *(Vint default)* | Use **`2`** when authoring drop-in companions for an existing Lucide icon set; use **`1.5`** for compact `16×16` micro-UI icons. Keep one weight consistent across an entire set. |
-| **`stroke-linecap`** | **`round`** | Softens endpoints and pairs cleanly with `Inter` 400/500 UI typography. |
-| **`stroke-linejoin`** | **`round`** | Eliminates spiky miters on acute angles (chevrons, lightning, code brackets). |
-| **Outer corner radius** | `rx="2"` | Applied to primary containers (cards, files, windows, folders). |
-| **Inner corner radius** | `rx="1"` | Applied to nested elements (buttons inside a window, inner tabs). |
-| **Minimum gap** | **`≥ 2px`** | Centerline-to-centerline clearance between parallel strokes (`≥ 3.75px` center-to-center at `1.75px` stroke) so strokes stay separated at `16px`. |
-| **Coordinate snapping** | Integer or `.5` grid | Keep straight segments on exact `0.5` or `1.0` increments; limit curved path values to at most 2 decimal places. |
-
-### Canonical Monochrome UI Icon Template
-
-```xml
-<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
-     fill="none" stroke="currentColor" stroke-width="1.75"
-     stroke-linecap="round" stroke-linejoin="round">
-  <!-- Geometry inside [2, 22] live area -->
-  <rect x="3.5" y="4.5" width="17" height="15" rx="2" />
-  <path d="M8 10l3 2.5L8 15" />
-  <path d="M13 15h3" />
-</svg>
-```
+| **Circle** | `cx="12" cy="12" r="9"` | Status orb, clock, globe, target |
+| **Square** | `x="3.5" y="3.5" width="17" height="17" rx="2"` | Frame, layers container, checkbox |
+| **Vertical Rect** | `x="4.5" y="2.5" width="15" height="19" rx="2"` | Document, file badge, bookmark |
+| **Horizontal Rect** | `x="2.5" y="4.5" width="19" height="15" rx="2"` | Folder, terminal, media card |
 
 ---
 
-## 3. Theme Adaptation & Color Modes
+## 3. Stroke, Layering & Theme Adaptation
 
-### Mode 1: Monochrome Stroke (`currentColor` — Default)
-- Always set `fill="none" stroke="currentColor"` on the root `<svg>`.
-- **Zero hardcoded hex colors** inside monochrome UI icons. Color is controlled by the host UI's text/icon token (`--ink`, `--body`, `--muted`, or active accent), guaranteeing instant Light and Dark mode adaptation.
-- Use small solid dots (`<circle r="0.9" fill="currentColor" stroke="none"/>`) sparingly for punctuation/status points (e.g., exclamation dot, ellipsis).
-
-### Mode 2: Tactile Duotone (Secondary Depth)
-- Keep the exact same `currentColor` stroke skeleton on top.
-- Place a single closed background accent shape underneath using `fill="currentColor" fill-opacity="0.14" stroke="none"`.
-- Works identically in Light and Dark mode without introducing hardcoded colors.
-
-### Mode 3: Semantic File & Entity Badges
-For file trees, document lists, and folder browsers where color speeds recognition:
-- Use restrained fills from `references/design-tokens.json` (`blue` for code/docs, `amber` for folders/archives, `rose` for PDF/media alerts, `emerald` for images/sheets, `violet` for audio/AI) paired with crisp high-contrast interior glyphs (`#FFFFFF` on solid fills or `--<accent>-text` on tinted fills).
-- If the SVG is displayed standalone (e.g., in README or asset browser), define CSS variables with `@media (prefers-color-scheme: dark)` so both themes remain legible.
+- **Stroke grammar**: Keep one consistent weight across a set (`1.75` default; `2` when matching Lucide; `1.5` for compact `16px` micro-UI), with `stroke-linecap="round"` and `stroke-linejoin="round"`.
+- **Pixel snapping & minimum gap**: Align straight segments to `0.5` or `1.0` increments; maintain `≥ 2px` visual clearance between parallel strokes so they stay crisp at `16×16`.
+- **Two UI layer modes**:
+  1. **Monochrome Stroke (`currentColor`)**: Root `<svg fill="none" stroke="currentColor">` with zero hardcoded hex colors—automatically adapts to any Light or Dark UI theme.
+  2. **Layered Duotone / Semantic Badge**: Keep the crisp `currentColor` (or semantic ink) stroke on top and place a single subordinate translucent backplate (`fill-opacity="0.14–0.20"`) beneath it. Never let the accent fill overpower the primary stroke.
 
 ---
 
 ## 4. Semantic Icon Manifest Pattern
 
-In multi-screen apps, decouple **product semantics** from **raw icon filenames** with a single `icon-manifest.json` so every view uses one consistent icon for each concept:
+Decouple product semantics from raw filenames with one `icon-manifest.json`:
 
 ```json
 {
   "semantic": {
-    "taskWorkspace": "check-check.svg",
-    "createEntity": "square-plus.svg",
+    "workspace": "layers.svg",
+    "create": "square-plus.svg",
     "undo": "undo-2.svg"
-  },
-  "views": {
-    "builtin": {
-      "inbox": "inbox.svg",
-      "waiting": "timer.svg",
-      "someday": "lightbulb.svg"
-    }
   },
   "files": {
     "folder": "folder.svg",
     "code": "file-code.svg",
-    "pdf": "file-pdf.svg",
-    "image": "file-image.svg"
+    "pdf": "file-pdf.svg"
   }
 }
 ```
-
-Rules:
-- One concept maps to one icon across the entire app (never use both a clock and an hourglass for "waiting").
-- Never mix icons from incompatible stroke weights (`1.5px` + `2px`) or cap styles (`butt` + `round`) inside the same toolbar or sidebar.
