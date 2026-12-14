@@ -13,7 +13,7 @@
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-52525B?style=flat-square" alt="MIT License"></a>
 </p>
 
-用 **1:1 对齐 Figma 面板的通用图层树模板**来设计、渲染、质检并导出图标——零硬编码色板与默认特效，按需为每个节点配置 `fills[]`、`strokes[]`、`INNER_SHADOW`、`DROP_SHADOW`、`LAYER_BLUR`、`BACKGROUND_BLUR` 与 `NOISE`，严格遵循 `1024×1024` Apple 连续超椭圆规范，并支持一键导出多端图标集与 Apple Icon Composer 原生 `.icon` 包。
+基于 **OKLCH 感知配色 + 参数化材质编译器 + 1:1 Figma 图层树引擎**来设计、渲染、质检并导出图标——零硬编码色板，通过 `palette: { hue, chroma, surface }` 与受控光学 `material` 参数（`surface`、`solid`、`frosted-glass`、`acrylic`、`matte`、`inner-glow`、`concave`）及防脏硬门禁（`--parametric --strict`）杜绝 AI slop 脏投影，严格遵循 `1024×1024` Apple 连续超椭圆规范，并支持一键导出多端图标集与 Apple Icon Composer 原生 `.icon` 包。
 
 ## 效果预览
 
@@ -31,9 +31,9 @@
 
 ## 核心功能
 
-- **1:1 复刻 Figma 图层树与属性栈**：不预设固定颜色或风格，支持任意嵌套的 `squircle`、`rect`、`ellipse`、`path`、`text`、`group`（含 `isMask`），每层独立配置多层 `fills[]`、`inside`/`center`/`outside` 描边与默认为空 `[]` 的 `effects[]`。
-- **精确轮廓光学效果渲染**：在任意 Apple 超椭圆与矢量路径上实现真正贴合轮廓的 **`INNER_SHADOW` 柔化内阴影**（彻底替代廉价硬描边）、独立 **`LAYER_BLUR` 柔和漫射光晕**、**`BACKGROUND_BLUR` 真毛玻璃**与克制 **`NOISE`** 颗粒。
-- **防廉价光学与克制审美规范**：在 [`references/effect-discipline.md`](./references/effect-discipline.md) 中明确零默认特效原则与参数安全区间，杜绝滥用重黑投影、粗塑料外框和堆砌泛滥装饰。
+- **OKLCH 感知配色与参数化材质编译器**：不预设固定色板，只需指定 `palette: { hue, chroma, surface }` 与受控 `material` 参数（`frosted-glass`、`acrylic`、`matte`、`inner-glow`、`concave` 及 `frost`/`grain`/`innerGlow`/`depth`/`elevation`），由 [`scripts/material-compiler.mjs`](./scripts/material-compiler.mjs) 编译为校准后的物理光学图层，从根源杜绝脏黑投影与暗底内阴影。
+- **1:1 复刻 Figma 图层树引擎**：向下兼容任意嵌套的 `squircle`、`rect`、`ellipse`、`path`、`text`、`group`（含 `isMask`）节点，支持多层 `fills[]`、`inside`/`center`/`outside` 描边、贴合轮廓的 `INNER_SHADOW`、`LAYER_BLUR`、`BACKGROUND_BLUR`、`PROGRESSIVE_BLUR`、`NOISE` 与 `TEXTURE`。
+- **概念优先 5 步工作流与硬门禁**：[`references/effect-discipline.md`](./references/effect-discipline.md) 与 `verify-icon.mjs --parametric --strict` 强制执行「1–2 个物理交互元素 + 同一光学世界」，并在校验期自动拦截暗色底内阴影与脏黑大模糊投影。
 - **白 / 黑 / 洋红三底色质检拼图**：`scripts/qa-sheet.mjs` 自动合成白底、黑底、洋红透明检测底与 `64 / 32 / 16px` 缩略清晰度对比板，交付前一眼排雷。
 - **多端打包 + Apple Icon Composer `.icon` 导出**：`render-icon.mjs --composer App.icon` 直接输出苹果官方 Icon Composer `.icon/` 包；`export-icons.mjs` 零依赖一键打包 Web Favicon、纯 JS `.ico`、macOS `.icns`、Tauri `src-tauri/icons/`、iOS 与 Android 图标集。
 
@@ -74,8 +74,9 @@ npx skills add VintLin/vint-icon
 # 1. 从 Figma 分层配置渲染 1024×1024 RGBA PNG（并可选输出 Apple Icon Composer .icon 包）
 node scripts/render-icon.mjs examples/obsidian-mark.icon.json --out ./dist/icon-1024.png --composer ./dist/Obsidian.icon
 
-# 2. 严格校验 .icon.json 分层配置、PNG 母版与 SVG 图标
+# 2. 严格校验参数化或 Figma .icon.json 分层配置、PNG 母版与 SVG 图标
 node scripts/verify-icon.mjs --strict examples/
+node scripts/verify-icon.mjs --parametric --strict path/to/app.icon.json
 
 # 3. 生成白底 / 黑底 / 洋红透明检测底 + 16px 质检拼图
 node scripts/qa-sheet.mjs examples/obsidian-mark.png examples/soft-acrylic.png examples/layered-glass.png --out ./dist/qa-sheet.png

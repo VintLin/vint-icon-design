@@ -13,7 +13,7 @@
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-52525B?style=flat-square" alt="MIT License"></a>
 </p>
 
-Design, render, visually QA, and package icons from a **Figma-faithful universal layer-tree template**—replicating Figma's exact `fills[]`, `strokes[]`, `INNER_SHADOW`, `DROP_SHADOW`, `LAYER_BLUR`, `BACKGROUND_BLUR`, and `NOISE` stack inside an exact `1024×1024` Apple Continuous Squircle, with zero hardcoded color presets and one-command multi-platform export (plus Apple Icon Composer `.icon` bundles).
+Design, render, visually QA, and package icons from an **OKLCH parametric material & Figma-faithful layer-tree engine**—authoring geometry + perceptual OKLCH `palette` + calibrated optical `material` shaders (`surface`, `solid`, `frosted-glass`, `acrylic`, `matte`, `inner-glow`, `concave`) with hard anti-slop validation (`--parametric --strict`), exact `1024×1024` Apple Continuous Squircle masking, and one-command multi-platform + Apple Icon Composer `.icon` export.
 
 ## Showcase
 
@@ -31,9 +31,9 @@ Layer specs: [`examples/obsidian-mark.icon.json`](./examples/obsidian-mark.icon.
 
 ## Features
 
-- **1:1 Figma Layer-Tree Model**: Zero hardcoded colors or forced presets. Compose arbitrary nested `squircle`, `rect`, `ellipse`, `path`, `text`, and `group` (`isMask`) nodes with stacked `fills[]`, `inside`/`center`/`outside` `strokes[]`, and opt-in `effects[]` (defaulting to `[]`).
-- **True Contour-Accurate Optical Effects**: Renders genuine feathered `INNER_SHADOW` along the exact Apple Continuous Squircle contour (no chunky plastic borders), dedicated `LAYER_BLUR` ambient halos, `BACKGROUND_BLUR` frosted glass, and subtle `NOISE` grain.
-- **Anti-Cheapness Effect Discipline**: Explicit restraint guidelines ([`references/effect-discipline.md`](./references/effect-discipline.md)) prevent heavy drop-shadow abuse, hard outline rings, and noisy filler shapes.
+- **OKLCH Perceptual Palette & Parametric Material Compiler**: Zero hardcoded color presets. Supply `palette: { hue, chroma, surface }` and bounded `material` parameters (`frosted-glass`, `acrylic`, `matte`, `inner-glow`, `concave`, `frost`/`grain`/`innerGlow`/`depth`, `elevation`) in [`scripts/material-compiler.mjs`](./scripts/material-compiler.mjs)—mathematically preventing muddy shadows, dark bottom inner bevels, and clashing sRGB hexes.
+- **1:1 Figma Layer-Tree Engine**: Also compiles arbitrary nested Figma `squircle`, `rect`, `ellipse`, `path`, `text`, and `group` (`isMask`) nodes with stacked `fills[]`, `inside`/`center`/`outside` `strokes[]`, contour-accurate `INNER_SHADOW`, `LAYER_BLUR`, `BACKGROUND_BLUR`, `PROGRESSIVE_BLUR`, `NOISE`, and `TEXTURE`.
+- **Concept-First 5-Step Workflow & Hard Gates**: [`references/effect-discipline.md`](./references/effect-discipline.md) and `verify-icon.mjs --parametric --strict` enforce 1–2 interacting elements, single optical world unity, and automated blocking of dark bottom inner shadows or muddy blur blobs.
 - **Light / Dark / Alpha QA Contact Sheets**: `scripts/qa-sheet.mjs` composites rendered icons onto `#FFFFFF`, `#050505`, `#FF00FF` (alpha check), and `64 / 32 / 16px` strips before shipping.
 - **Multi-Platform & Apple Icon Composer Export**: `render-icon.mjs --composer App.icon` emits native Apple Icon Composer `.icon/` bundles; `export-icons.mjs` outputs Web favicons, pure-JS `.ico`, macOS `.icns`, Tauri `src-tauri/icons/`, iOS, and Android sets with zero npm packages.
 
@@ -74,8 +74,9 @@ Run the local pipeline directly:
 # 1. Render 1024x1024 RGBA PNG (and optional Apple Icon Composer .icon bundle)
 node scripts/render-icon.mjs examples/obsidian-mark.icon.json --out ./dist/icon-1024.png --composer ./dist/Obsidian.icon
 
-# 2. Validate .icon.json specs, PNG masters, and SVG icons
+# 2. Validate parametric or Figma .icon.json specs, PNG masters, and SVG icons
 node scripts/verify-icon.mjs --strict examples/
+node scripts/verify-icon.mjs --parametric --strict path/to/app.icon.json
 
 # 3. Generate Light / Dark / Magenta + 16px QA contact sheet
 node scripts/qa-sheet.mjs examples/obsidian-mark.png examples/soft-acrylic.png examples/layered-glass.png --out ./dist/qa-sheet.png
