@@ -7,6 +7,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { buildIcoBuffer, detectToolchain, exportIcons, planOutputs } from "../scripts/export-icons.mjs";
+import { compileParametricSpec, deriveOklchPalette, oklchToColor } from "../scripts/material-compiler.mjs";
 import { buildQaSheetHtml, generateQaSheet } from "../scripts/qa-sheet.mjs";
 import {
   APPLE_SQUIRCLE_PATH_1024,
@@ -216,4 +217,48 @@ test("CLI verify-icon.mjs passes examples/ under --strict", () => {
   const script = path.join(REPO_ROOT, "scripts", "verify-icon.mjs");
   const out = execFileSync(process.execPath, [script, "--strict", path.join(REPO_ROOT, "examples")], { encoding: "utf8" });
   assert.match(out, /0 error\(s\), 0 warning\(s\)/);
+});
+
+test("OKLCH parametric material compiler & anti-slop hard gates work end-to-end", () => {
+  const hex = oklchToColor(0.65, 0.16, 250);
+  assert.match(hex, /^#[0-9A-F]{6}$/);
+  const pal = deriveOklchPalette({ hue: 250, chroma: 0.16, surface: "light-mist" });
+  assert.equal(pal.baseStops.length, 2);
+
+  const tmplRaw = fs.readFileSync(path.join(REPO_ROOT, "templates", "app-icon.template.json"), "utf8");
+  assert.deepEqual(verifyIconSpec(tmplRaw, { parametricOnly: true }).issues, []);
+
+  const compiled = compileParametricSpec(JSON.parse(tmplRaw));
+  assert.equal(compiled.children[0].material, undefined);
+  assert.ok(compiled.children[0].fills.length > 0);
+  const html = compileIconHtml(JSON.parse(tmplRaw));
+  assert.ok(html.includes("backdrop-filter:blur("));
+
+  // Hard gate: dark bottom INNER_SHADOW blocked
+  const darkBottom = JSON.stringify({
+    kind: "app-icon",
+    canvas: 1024,
+    mask: { shape: "apple-squircle" },
+    children: [{ id: "bad", type: "rect", effects: [{ type: "INNER_SHADOW", x: 0, y: -16, blur: 32, color: "rgba(120, 40, 15, 0.35)" }] }],
+  });
+  assert.ok(verifyIconSpec(darkBottom).issues.some((i) => i.code === "SPEC_DARK_BOTTOM_INNER_SHADOW"));
+
+  // Hard gate: muddy dark LAYER_BLUR blob blocked
+  const muddyBlur = JSON.stringify({
+    kind: "app-icon",
+    canvas: 1024,
+    mask: { shape: "apple-squircle" },
+    children: [{ id: "mud", type: "rect", opacity: 0.38, fills: [{ type: "SOLID", color: "#09110E" }], effects: [{ type: "LAYER_BLUR", radius: 34 }] }],
+  });
+  assert.ok(verifyIconSpec(muddyBlur).issues.some((i) => i.code === "SPEC_MUDDY_DARK_BLUR"));
+
+  // Hard gate: raw effects on parametric material node blocked
+  const mixedRaw = JSON.stringify({
+    kind: "app-icon",
+    canvas: 1024,
+    mask: { shape: "apple-squircle" },
+    palette: { hue: 220, chroma: 0.16, surface: "light-mist" },
+    children: [{ id: "x", type: "rect", material: { type: "solid", tone: "accent" }, effects: [{ type: "DROP_SHADOW", x: 0, y: 20, blur: 40, color: "#000" }] }],
+  });
+  assert.ok(verifyIconSpec(mixedRaw, { parametricOnly: true }).issues.some((i) => i.code === "SPEC_RAW_EFFECTS_ON_MATERIAL"));
 });

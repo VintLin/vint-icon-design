@@ -4,51 +4,60 @@
   "kind": "app-icon",
   "name": "example-app-icon",
   "canvas": 1024,
-  "description": "Figma-faithful universal layer-tree template. Zero hardcoded colors, zero default shadows or strokes—compose any icon from arbitrary nested nodes with Figma fills[], strokes[], and effects[].",
+  "description": "Parametric OKLCH + Material layer-tree template (zero hardcoded colors, zero raw CSS/shadow hacks). Author only palette.{hue, chroma, surface}, 1-2 geometry nodes, and calibrated material parameters.",
   "mask": {
     "shape": "apple-squircle",
     "inset": 0
   },
+  "palette": {
+    "hue": 250,
+    "chroma": 0.16,
+    "surface": "light-mist"
+  },
   "children": [
     {
-      "id": "background",
-      "name": "Background Surface",
-      "type": "rect",
+      "id": "base",
+      "name": "Base Surface",
+      "type": "squircle",
       "x": 0,
       "y": 0,
       "width": 1024,
       "height": 1024,
-      "opacity": 1,
-      "blendMode": "normal",
-      "fills": [
-        {
-          "type": "GRADIENT_LINEAR",
-          "angle": 180,
-          "stops": [
-            { "offset": 0, "color": "<top-surface-color>" },
-            { "offset": 1, "color": "<bottom-surface-color>" }
-          ]
-        }
-      ],
-      "strokes": [],
-      "effects": []
+      "material": {
+        "type": "surface",
+        "grain": 0.35,
+        "innerGlow": 0.65
+      }
     },
     {
-      "id": "mark",
-      "name": "Primary Symbol",
-      "type": "path",
-      "d": "<vector-path-in-1024-space>",
-      "fillRule": "evenodd",
-      "opacity": 1,
-      "blendMode": "normal",
-      "fills": [
-        {
-          "type": "SOLID",
-          "color": "<symbol-color>"
-        }
-      ],
-      "strokes": [],
-      "effects": []
+      "id": "primary-element",
+      "name": "Primary Geometric Element",
+      "type": "ellipse",
+      "cx": 420,
+      "cy": 440,
+      "rx": 196,
+      "ry": 196,
+      "material": {
+        "type": "solid",
+        "tone": "accent",
+        "elevation": "subtle"
+      }
+    },
+    {
+      "id": "interacting-element",
+      "name": "Physically Interacting Glass Element",
+      "type": "rect",
+      "x": 356,
+      "y": 260,
+      "width": 444,
+      "height": 520,
+      "cornerRadius": 84,
+      "material": {
+        "type": "frosted-glass",
+        "frost": 0.8,
+        "grain": 0.45,
+        "elevation": "float"
+      }
     }
   ]
 }

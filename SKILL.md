@@ -8,7 +8,7 @@ Design and render icons using a **Figma-faithful universal layer-tree model** (`
 ## Core invariants
 
 1. **Concept & element abstraction first (zero JSON before locking the brief)**: Abstract the product's core verb into **1–2 core visual elements** (clear primary-vs-detail hierarchy, with physical interaction if 2 elements exist) and an **original material/color world** before writing any coordinates. Never clone another app's base skin.
-2. **Figma 1:1 node tree, zero hardcoded presets**: Start from [`templates/app-icon.template.json`](templates/app-icon.template.json) or [`templates/ui-icon.template.json`](templates/ui-icon.template.json). Every node carries `fills[]`, `strokes[]`, and `effects[]` (all defaulting to empty `[]`).
+2. **Parametric Material + OKLCH Gate (no ad-hoc raw CSS/shadow hacks)**: Start from [`templates/app-icon.template.json`](templates/app-icon.template.json). Author **geometry + OKLCH `palette.{hue, chroma, surface}` + calibrated `material` parameters** (`surface`, `solid`, `frosted-glass`, `acrylic`, `matte`, `inner-glow`, bounded `frost`/`grain`/`innerGlow` `0..1`, `elevation: none|subtle|float`). Enforce with `verify-icon.mjs --parametric --strict`. Reserve raw Figma `fills[]`/`strokes[]`/`effects[]` solely for 1:1 Figma replication.
 3. **Unified optical world & zero-default-effects**: Read [`references/effect-discipline.md`](references/effect-discipline.md) before styling. Keep 1 chromatic hue + 1 neutral family in one consistent lighting temperature, ensure secondary contrast never hijacks the hero, and never default to heavy black shadows or plastic outer strokes.
 4. **Exact Apple Continuous Squircle (`1024×1024`) & mandatory contact-sheet QA**: App Icon masters default to full-bleed `1024×1024` RGBA with Apple's continuous superellipse mask (`78px` / `7.62%` 45° diagonal inset, straight tangent at `324px`, `n ≈ 4.4`), inspected on **Light (`#FFFFFF`), Dark (`#050505`), Magenta (`#FF00FF`), and `64 / 32 / 16px`** via `scripts/qa-sheet.mjs`.
 
@@ -30,20 +30,20 @@ Read [`references/effect-discipline.md`](references/effect-discipline.md) and [`
 
 *Done when*: the 4-part brief is locked with `1–2` interacting elements, zero clipart, and a dedicated material/temperature direction.
 
-### A2. Author the Figma layer tree `.icon.json` (Gate 2)
-Read [`references/layer-effects-spec.md`](references/layer-effects-spec.md). Start from [`templates/app-icon.template.json`](templates/app-icon.template.json) and translate the A1 brief into nested nodes:
-- Enforce **Gate 2**: temperature/chroma coherence (`1` chromatic accent + `1` neutral family), contrast serving hierarchy (secondary element never higher contrast than hero), and one shared physical lighting/material world across all layers.
-- Add only effects that solve a concrete optical job (`INNER_SHADOW`, `DROP_SHADOW`, `LAYER_BLUR`, `BACKGROUND_BLUR`, `PROGRESSIVE_BLUR`, `NOISE`, `TEXTURE`).
+### A2. Author the parametric `.icon.json` layer tree (Gate 2)
+Read [`references/layer-effects-spec.md`](references/layer-effects-spec.md). Start from [`templates/app-icon.template.json`](templates/app-icon.template.json) and translate the A1 brief into:
+- **OKLCH `palette`** (`hue: 0–360`, `chroma: 0–0.24`, `surface: "light-mist" | "warm-paper" | "tinted-satin" | "dark-anodized"` — perceptually uniform, inspired by `oklch.fyi`, guaranteeing temperature coherence).
+- **1–2 geometry nodes with calibrated `material` blocks** (`type`, `tone`, `frost`, `grain`, `innerGlow`, `elevation`) — never hand-write raw dark bottom `INNER_SHADOW`, muddy dark `LAYER_BLUR` shadow blobs, or fake 3D glossy radial spheres.
 
-*Done when*: `<name>.icon.json` faithfully encodes the A1 brief with consistent key-light direction, zero placeholder tokens, and zero unmotivated strokes or shadows.
+*Done when*: `<name>.icon.json` faithfully encodes the A1 brief via parametric `palette` + `material` with zero raw CSS/effect overrides.
 
-### A3. Render the `1024×1024` master PNG (and optional `.icon` bundle) & verify
+### A3. Render the `1024×1024` master PNG (and optional `.icon` bundle) & pass Hard Gates
 ```bash
 node scripts/render-icon.mjs path/to/app.icon.json --out path/to/icon-1024.png [--composer path/to/App.icon]
-node scripts/verify-icon.mjs --strict path/to/app.icon.json path/to/icon-1024.png
+node scripts/verify-icon.mjs --parametric --strict path/to/app.icon.json path/to/icon-1024.png
 ```
 
-*Done when*: `render-icon.mjs` produces a `1024×1024` RGBA PNG and `verify-icon.mjs --strict` exits `0` with 0 errors/warnings.
+*Done when*: `render-icon.mjs` produces a `1024×1024` RGBA PNG and `verify-icon.mjs --parametric --strict` exits `0` with 0 errors/warnings.
 
 ### A4. Pass Gate 3 (Contact-Sheet Render & 3-Question Visual Self-Audit)
 Passing `verify-icon.mjs --strict` is necessary but **not sufficient**. Always render the 3-backdrop + 3-scale QA sheet and inspect it visually:

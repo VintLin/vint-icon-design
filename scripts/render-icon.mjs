@@ -17,6 +17,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { compileParametricSpec } from "./material-compiler.mjs";
 
 const CHROME_CANDIDATES = [
   process.env.CHROME_PATH,
@@ -537,7 +538,8 @@ function renderNode(node, canvas, uidRef) {
 /**
  * Compile a Figma-faithful `schemaVersion: "2.0"` `.icon.json` tree into HTML.
  */
-export function compileIconHtml(spec) {
+export function compileIconHtml(rawSpec) {
+  const spec = compileParametricSpec(rawSpec);
   const canvas = Number(spec.canvas || 1024);
   const mask = spec.mask || { shape: "apple-squircle", inset: 0 };
   const inset = Number(mask.inset || 0);
@@ -607,7 +609,8 @@ function hexToExtendedSrgb(hex) {
  * Export an Apple Icon Composer `.icon/` bundle (`icon.json` + `Assets/*.svg`) from a v2 `.icon.json` tree.
  * Keeps source SVG layers clean and unmasked so Apple Icon Composer can apply system Liquid Glass & appearances.
  */
-export function exportIconComposerBundle(spec, outBundleDir) {
+export function exportIconComposerBundle(rawSpec, outBundleDir) {
+  const spec = compileParametricSpec(rawSpec);
   const bundleDir = path.resolve(outBundleDir);
   const assetsDir = path.join(bundleDir, "Assets");
   fs.mkdirSync(assetsDir, { recursive: true });

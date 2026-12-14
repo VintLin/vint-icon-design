@@ -1,6 +1,31 @@
-# Figma-Faithful Universal Layer & Effect Specification (`schemaVersion: "2.0"`)
+# Figma-Faithful Universal Layer & Parametric Material Specification (`schemaVersion: "2.0"`)
 
-Every App Icon in `vint-icon` is modeled as a **Figma-faithful node tree** (`templates/app-icon.template.json`) clipped by an exact `1024×1024` Apple Continuous Squircle mask. There are **no fixed color presets** and **no default shadows, strokes, or glass effects**: every layer starts clean (`strokes: []`, `effects: []`) and adds only the exact properties your design requires.
+Every App Icon in `vint-icon` is modeled as a **Figma-faithful node tree** (`templates/app-icon.template.json`) clipped by an exact `1024×1024` Apple Continuous Squircle mask. There are **no fixed color presets** and **no default shadows, strokes, or glass effects**.
+
+---
+
+## 0. Parametric Material & OKLCH Palette Mode (Default AI Gate)
+
+To prevent AI-generated icons from slipping into muddy shadows, dark bottom inner shadows, or clashing sRGB hexes, default authoring uses **geometry + `palette` (OKLCH, inspired by `oklch.fyi`) + `material`** (`scripts/material-compiler.mjs`), enforced by `node scripts/verify-icon.mjs --parametric --strict`.
+
+### Root `palette` (OKLCH perceptual ramp)
+| Field | Range / Values | Purpose |
+| :--- | :--- | :--- |
+| `hue` | `0–360` | Primary hue angle; neutral surfaces receive a whisper of `hue` so lighting temperature stays unified |
+| `chroma` | `0–0.24` | Gamut-safe perceptual saturation cap (prevents neon sRGB clashes and muddy dark ramps) |
+| `surface` | `"light-mist"` \| `"warm-paper"` \| `"tinted-satin"` \| `"dark-anodized"` | Calibrated base surface optical mode |
+
+### Node `material` block (replaces raw hand-written `fills[]`/`strokes[]`/`effects[]`)
+| Field | Values / Range | Compiled Optical Behavior |
+| :--- | :--- | :--- |
+| `type` | `"surface"` \| `"solid"` \| `"frosted-glass"` \| `"acrylic"` \| `"matte"` \| `"inner-glow"` | Selects the calibrated optical shader |
+| `tone` | `"base"` \| `"accent"` \| `"accent-soft"` \| `"accent-deep"` \| `"white"` \| `"ink"` | Maps perceptually from `palette` (`hueShift: -45..45` optional) |
+| `frost` | `0.0–1.0` | Calibrated `BACKGROUND_BLUR` + diagonal white→cool specular rim |
+| `grain` | `0.0–1.0` | Calibrated `NOISE` capped at `opacity <= 0.085` |
+| `innerGlow` | `0.0–1.0` | Calibrated 360° Fresnel + top specular rolloff (**never** dark bottom inner shadows) |
+| `elevation` | `"none"` \| `"subtle"` \| `"float"` | Hue-matched soft contact lift (**never** muddy black blur blobs) |
+
+Reserve raw Figma `fills[]` / `strokes[]` / `effects[]` (Sections 1–4 below) strictly for 1:1 replication of an existing Figma document.
 
 ---
 

@@ -14,6 +14,12 @@
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import {
+  VALID_ELEVATIONS,
+  VALID_MATERIAL_TONES,
+  VALID_MATERIAL_TYPES,
+  VALID_SURFACE_MODES,
+} from "./material-compiler.mjs";
 
 const PERSONAL_PATH_RE =
   /(\/Users\/[A-Za-z0-9._-]+\/|\/home\/[A-Za-z0-9._-]+\/|C:\\Users\\[A-Za-z0-9._-]+\\)/;
@@ -32,6 +38,26 @@ const FORBIDDEN_PATTERNS = [
 const VALID_MASK_SHAPES = new Set(["apple-squircle", "rounded-rect", "circle", "none"]);
 const VALID_NODE_TYPES = new Set(["rect", "squircle", "ellipse", "path", "text", "group"]);
 const VALID_EFFECT_TYPES = new Set(["INNER_SHADOW", "DROP_SHADOW", "LAYER_BLUR", "BACKGROUND_BLUR", "PROGRESSIVE_BLUR", "NOISE", "TEXTURE"]);
+
+function estimateColorLuminance(colorStr) {
+  if (!colorStr) return null;
+  const s = String(colorStr).trim();
+  const hex = s.match(/^#([0-9a-f]{6})$/i);
+  if (hex) {
+    const r = parseInt(hex[1].slice(0, 2), 16) / 255;
+    const g = parseInt(hex[1].slice(2, 4), 16) / 255;
+    const b = parseInt(hex[1].slice(4, 6), 16) / 255;
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  }
+  const rgba = s.match(/^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)/i);
+  if (rgba) {
+    const r = Number(rgba[1]) / 255;
+    const g = Number(rgba[2]) / 255;
+    const b = Number(rgba[3]) / 255;
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  }
+  return null;
+}
 
 export function parseViewBox(svgOpenTag) {
   const m = svgOpenTag.match(/\bviewBox\s*=\s*["']([^"']+)["']/i);
@@ -150,7 +176,7 @@ function checkUiPrimitiveBounds(body, vb, strokeWidth) {
 /**
  * Validate a declarative `.icon.json` layer-stack specification.
  */
-export function verifyIconSpec(rawJson, { fileName = "icon.icon.json" } = {}) {
+export function verifyIconSpec(rawJson, { fileName = "icon.icon.json", parametricOnly = false } = {}) {
   const issues = [];
   if (PERSONAL_PATH_RE.test(rawJson)) {
     issues.push({ level: "error", code: "PERSONAL_PATH_LEAK", msg: "Personal absolute filesystem path detected in spec" });
@@ -186,18 +212,92 @@ export function verifyIconSpec(rawJson, { fileName = "icon.icon.json" } = {}) {
       return { fileName, type: "spec", byteSize: Buffer.byteLength(rawJson, "utf8"), issues };
     }
 
+    if (spec.palette) {
+      const p = spec.palette;
+      if (p.surface && !VALID_SURFACE_MODES.has(p.surface)) {
+        issues.push({ level: "error", code: "SPEC_INVALID_SURFACE", msg: `Invalid palette.surface "${p.surface}"` });
+      }
+      if (p.hue !== undefined && !Number.isFinite(Number(p.hue))) {
+        issues.push({ level: "error", code: "SPEC_INVALID_HUE", msg: `palette.hue must be a number (0-360), got "${p.hue}"` });
+      }
+      if (p.chroma !== undefined && (Number(p.chroma) < 0 || Number(p.chroma) > 0.24)) {
+        issues.push({ level: "error", code: "SPEC_CHROMA_OUT_OF_RANGE", msg: `palette.chroma=${p.chroma} exceeds calibrated OKLCH safe range [0, 0.24]` });
+      }
+    }
+
+    const usesParametric = Boolean(spec.palette) || parametricOnly;
+
     const walk = (nodes) => {
       for (const n of nodes) {
         if (!n || typeof n !== "object") continue;
+        const label = n.id || n.name || "unnamed";
         if (!VALID_NODE_TYPES.has(n.type)) {
-          issues.push({ level: "error", code: "SPEC_INVALID_NODE_TYPE", msg: `Invalid node type "${n.type}" on "${n.id || n.name || "unnamed"}"` });
+          issues.push({ level: "error", code: "SPEC_INVALID_NODE_TYPE", msg: `Invalid node type "${n.type}" on "${label}"` });
         }
+
+        if (n.material) {
+          const m = n.material;
+          if (!VALID_MATERIAL_TYPES.has(m.type)) {
+            issues.push({ level: "error", code: "SPEC_INVALID_MATERIAL_TYPE", msg: `Invalid material.type "${m.type}" on "${label}"` });
+          }
+          if (m.tone !== undefined && !VALID_MATERIAL_TONES.has(m.tone)) {
+            issues.push({ level: "error", code: "SPEC_INVALID_MATERIAL_TONE", msg: `Invalid material.tone "${m.tone}" on "${label}"` });
+          }
+          if (m.elevation !== undefined && !VALID_ELEVATIONS.has(m.elevation)) {
+            issues.push({ level: "error", code: "SPEC_INVALID_ELEVATION", msg: `Invalid material.elevation "${m.elevation}" on "${label}"` });
+          }
+          for (const slider of ["frost", "grain", "innerGlow"]) {
+            if (m[slider] !== undefined) {
+              const v = Number(m[slider]);
+              if (!Number.isFinite(v) || v < 0 || v > 1) {
+                issues.push({ level: "error", code: "SPEC_SLIDER_OUT_OF_RANGE", msg: `material.${slider}=${m[slider]} on "${label}" must be within [0, 1]` });
+              }
+            }
+          }
+          if (Array.isArray(n.effects) && n.effects.length > 0) {
+            issues.push({
+              level: "error",
+              code: "SPEC_RAW_EFFECTS_ON_MATERIAL",
+              msg: `Node "${label}" uses parametric material and must not hand-author raw effects[]`,
+            });
+          }
+        } else if (usesParametric && n.type !== "group" && n.type !== "text") {
+          issues.push({
+            level: "error",
+            code: "SPEC_MISSING_MATERIAL",
+            msg: `Parametric spec node "${label}" must declare a calibrated "material" block instead of raw CSS/effects`,
+          });
+        }
+
+        const hasLayerBlur = (n.effects || []).some((e) => e?.type === "LAYER_BLUR");
+        if (hasLayerBlur && Number(n.opacity ?? 1) > 0.25) {
+          const f0 = (n.fills || [])[0];
+          const luma = f0?.type === "SOLID" ? estimateColorLuminance(f0.color) : null;
+          if (luma !== null && luma < 0.22) {
+            issues.push({
+              level: "error",
+              code: "SPEC_MUDDY_DARK_BLUR",
+              msg: `Node "${label}" uses a muddy dark LAYER_BLUR shadow blob (${f0.color} @ ${n.opacity ?? 1}); use hue-matched soft elevation instead`,
+            });
+          }
+        }
+
         for (const eff of n.effects || []) {
           if (!eff || !VALID_EFFECT_TYPES.has(eff.type)) {
-            issues.push({ level: "error", code: "SPEC_INVALID_EFFECT", msg: `Invalid effect type "${eff?.type}" on "${n.id || "node"}"` });
+            issues.push({ level: "error", code: "SPEC_INVALID_EFFECT", msg: `Invalid effect type "${eff?.type}" on "${label}"` });
           }
           if (eff?.type === "NOISE" && Number(eff.opacity ?? 0) > 0.12) {
-            issues.push({ level: "warn", code: "SPEC_HEAVY_NOISE", msg: `NOISE opacity=${eff.opacity} is too heavy (keep <= 0.08 to avoid dirty grain)` });
+            issues.push({ level: "warn", code: "SPEC_HEAVY_NOISE", msg: `NOISE opacity=${eff.opacity} is too heavy (keep <= 0.12 to avoid dirty grain)` });
+          }
+          if (eff?.type === "INNER_SHADOW" && Number(eff.y ?? 0) < 0) {
+            const luma = estimateColorLuminance(eff.color);
+            if (luma !== null && luma < 0.35) {
+              issues.push({
+                level: "error",
+                code: "SPEC_DARK_BOTTOM_INNER_SHADOW",
+                msg: `Node "${label}" uses a dark bottom INNER_SHADOW (${eff.color}, y=${eff.y}), which creates muddy 2008 bevels`,
+              });
+            }
           }
         }
         if (Array.isArray(n.children)) walk(n.children);
@@ -356,6 +456,7 @@ function main() {
   const args = process.argv.slice(2);
   let type = "auto";
   let strict = false;
+  let parametricOnly = false;
   let jsonOut = false;
   const targets = [];
 
@@ -363,9 +464,10 @@ function main() {
     const a = args[i];
     if (a === "--type" && args[i + 1]) type = args[++i];
     else if (a === "--strict") strict = true;
+    else if (a === "--parametric") parametricOnly = true;
     else if (a === "--json") jsonOut = true;
     else if (a === "-h" || a === "--help") {
-      console.log("Usage: node scripts/verify-icon.mjs <file-or-dir> [...] [--type auto|ui|app|showcase] [--strict] [--json]");
+      console.log("Usage: node scripts/verify-icon.mjs <file-or-dir> [...] [--type auto|ui|app|showcase] [--strict] [--parametric] [--json]");
       process.exit(0);
     } else {
       targets.push(a);
@@ -386,7 +488,7 @@ function main() {
     const rel = path.relative(process.cwd(), file) || path.basename(file);
     let res;
     if (file.endsWith(".icon.json")) {
-      res = verifyIconSpec(fs.readFileSync(file, "utf8"), { fileName: rel });
+      res = verifyIconSpec(fs.readFileSync(file, "utf8"), { fileName: rel, parametricOnly });
     } else if (file.endsWith(".png")) {
       res = verifyIconPng(fs.readFileSync(file), { fileName: rel });
     } else {
