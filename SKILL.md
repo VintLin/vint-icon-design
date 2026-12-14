@@ -1,16 +1,16 @@
 ---
 name: vint-icon
-description: Design, render, verify, and export icons using a Figma-faithful universal layer-tree template—covering (1) Apple-spec 1024×1024 App Icons built from arbitrary nested nodes (fills[], inside/center/outside strokes[], INNER_SHADOW, DROP_SHADOW, LAYER_BLUR, BACKGROUND_BLUR, NOISE) with exact Apple Continuous Squircle masking, Light/Dark/Magenta QA contact sheets, Apple Icon Composer .icon bundles, and multi-platform PNG/ICO/ICNS/Tauri/Web/iOS/Android export, and (2) custom 24×24 functional UI icons & layered badges. Use when designing an app icon, replicating Figma layer styling in code, auditing icon quality, or packaging multi-platform icon bundles. Do not use for technical diagrams/charts (use vint-draw) or generic utility buttons already covered by Lucide/SF Symbols.
+description: Design, render, verify, and export icons using a Figma-faithful universal layer-tree template—covering (1) Apple-spec 1024×1024 App Icons built from arbitrary nested nodes (fills[], inside/center/outside strokes[], INNER_SHADOW, DROP_SHADOW, LAYER_BLUR, BACKGROUND_BLUR, PROGRESSIVE_BLUR, NOISE, TEXTURE) with exact Apple Continuous Squircle masking, Light/Dark/Magenta QA contact sheets, Apple Icon Composer .icon bundles, and multi-platform PNG/ICO/ICNS/Tauri/Web/iOS/Android export, and (2) custom 24×24 functional UI icons & layered badges. Use when designing an app icon, replicating Figma layer styling in code, auditing icon quality, or packaging multi-platform icon bundles. Do not use for technical diagrams/charts (use vint-draw) or generic utility buttons already covered by Lucide/SF Symbols.
 ---
 
-Design and render icons using a **Figma-faithful universal layer-tree model** (`schemaVersion: "2.0"`)—with zero hardcoded color presets and zero default shadows/strokes—backed by exact Apple Continuous Squircle geometry, contour-accurate effect rendering (`scripts/render-icon.mjs`), Light/Dark/Magenta visual QA (`scripts/qa-sheet.mjs`), validation (`scripts/verify-icon.mjs`), and multi-platform export (`scripts/export-icons.mjs`).
+Design and render icons using a **Figma-faithful universal layer-tree model** (`schemaVersion: "2.0"`)—with zero hardcoded color presets and zero default shadows/strokes—backed by concept-first abstraction, exact Apple Continuous Squircle geometry, contour-accurate effect rendering (`scripts/render-icon.mjs`), Light/Dark/Magenta visual QA (`scripts/qa-sheet.mjs`), validation (`scripts/verify-icon.mjs`), and multi-platform export (`scripts/export-icons.mjs`).
 
 ## Core invariants
 
-1. **Figma 1:1 node tree, zero hardcoded presets**: Start from [`templates/app-icon.template.json`](templates/app-icon.template.json) or [`templates/ui-icon.template.json`](templates/ui-icon.template.json). Every node carries `fills[]`, `strokes[]`, and `effects[]` (all defaulting to empty `[]`). Derive colors and materials from the product's brand.
-2. **Zero-default-effects & anti-cheapness discipline**: Read [`references/effect-discipline.md`](references/effect-discipline.md) before adding any effect. Never default to heavy black drop shadows, chunky white outline strokes, or cliché filler shapes; use feathered `INNER_SHADOW` for edge curvature and dedicated `LAYER_BLUR` nodes for soft ambient halos.
-3. **Exact Apple Continuous Squircle (`1024×1024`)**: App Icon masters default to full-bleed `1024×1024` RGBA with Apple's continuous superellipse mask (`78px` / `7.62%` 45° diagonal inset, straight tangent at `324px`, `n ≈ 4.4`).
-4. **Mandatory contact-sheet QA**: Inspect every rendered App Icon on **Light (`#FFFFFF`), Dark (`#050505`), Magenta (`#FF00FF` alpha check), and `64 / 32 / 16px` scale** via `scripts/qa-sheet.mjs`.
+1. **Concept & element abstraction first (zero JSON before locking the brief)**: Abstract the product's core verb into **1–2 core visual elements** (clear primary-vs-detail hierarchy, with physical interaction if 2 elements exist) and an **original material/color world** before writing any coordinates. Never clone another app's base skin.
+2. **Figma 1:1 node tree, zero hardcoded presets**: Start from [`templates/app-icon.template.json`](templates/app-icon.template.json) or [`templates/ui-icon.template.json`](templates/ui-icon.template.json). Every node carries `fills[]`, `strokes[]`, and `effects[]` (all defaulting to empty `[]`).
+3. **Unified optical world & zero-default-effects**: Read [`references/effect-discipline.md`](references/effect-discipline.md) before styling. Keep 1 chromatic hue + 1 neutral family in one consistent lighting temperature, ensure secondary contrast never hijacks the hero, and never default to heavy black shadows or plastic outer strokes.
+4. **Exact Apple Continuous Squircle (`1024×1024`) & mandatory contact-sheet QA**: App Icon masters default to full-bleed `1024×1024` RGBA with Apple's continuous superellipse mask (`78px` / `7.62%` 45° diagonal inset, straight tangent at `324px`, `n ≈ 4.4`), inspected on **Light (`#FFFFFF`), Dark (`#050505`), Magenta (`#FF00FF`), and `64 / 32 / 16px`** via `scripts/qa-sheet.mjs`.
 
 ## Track selection
 
@@ -19,17 +19,25 @@ Design and render icons using a **Figma-faithful universal layer-tree model** (`
 
 ---
 
-## Workflow A: App Icons (Silhouette Gate → Figma Layer Tree → Render → 3-Question QA → Export)
+## Workflow A: App Icons (Concept Abstraction → Figma Layer Tree → Render → 3-Question QA → Export)
 
-### A1. Pass Gate 1 (Silhouette-First & Anti-Clipart) and author `.icon.json`
-Read [`references/apple-icon-spec.md`](references/apple-icon-spec.md), [`references/layer-effects-spec.md`](references/layer-effects-spec.md), and [`references/effect-discipline.md`](references/effect-discipline.md). Before touching gradients, noise, or glass, pass **Gate 1**:
-- Lock a 1-line concept: `Subject → Signature Form → 2–3 Unmistakable Features`.
-- **Anti-Clipart & Anti-Rounded-Block Rule**: Reject Level-1 generic clipart (folded paper, horizontal text lines, generic boxes, lightning bolts) and stacked generic rounded rectangles. If the raw monochrome silhouette is not distinctive and memorable on its own, redesign before adding any effects.
-- **Gate 2 (Single Focal Accent & Restraint)**: Default to calm neutral surfaces or one airy restrained tint—never high-saturation rainbow gradients. Configure [`templates/app-icon.template.json`](templates/app-icon.template.json) with shared geometric proportions/radii, `1` primary silhouette (`≤ 3–5` primitives), and only effects justified by the design (`INNER_SHADOW`, `DROP_SHADOW`, `LAYER_BLUR`, `BACKGROUND_BLUR`, `PROGRESSIVE_BLUR`, `NOISE`, `TEXTURE`).
+### A1. Abstract the concept, core elements, and material world (Zero JSON — Gate 1)
+Read [`references/effect-discipline.md`](references/effect-discipline.md) and [`references/apple-icon-spec.md`](references/apple-icon-spec.md). Before touching `.icon.json`, lock a 4-part design brief:
+1. **Product Verb / Essence**: One sentence naming what the product actually does at its core.
+2. **1–2 Core Elements (Primary vs. Detail)**: Name **1 focal hero element** and at most **1 supporting element**. If 2 elements exist, define their **physical interaction** (overlap/refraction, interlocking cutout, or cast light)—never float an unmotivated secondary dot or shape in empty space.
+3. **Blind Silhouette & Anti-Clipart Check**: Verify the raw silhouette is unmistakable without the app name—reject Level-1 clipart (folded paper, horizontal text lines, generic boxes, lightning bolts, stacked rounded blocks).
+4. **Independent Material & Color World**: Derive the base surface material, lighting temperature, and single chromatic accent directly from this metaphor—never default to cloning another app's dark charcoal tile.
 
-*Done when*: `<name>.icon.json` passes Gate 1 & Gate 2 with 1 distinctive non-clipart silhouette, consistent key-light direction, zero placeholder tokens, and zero unmotivated shadows or borders.
+*Done when*: the 4-part brief is locked with `1–2` interacting elements, zero clipart, and a dedicated material/temperature direction.
 
-### A2. Render the `1024×1024` master PNG (and optional `.icon` bundle) & verify
+### A2. Author the Figma layer tree `.icon.json` (Gate 2)
+Read [`references/layer-effects-spec.md`](references/layer-effects-spec.md). Start from [`templates/app-icon.template.json`](templates/app-icon.template.json) and translate the A1 brief into nested nodes:
+- Enforce **Gate 2**: temperature/chroma coherence (`1` chromatic accent + `1` neutral family), contrast serving hierarchy (secondary element never higher contrast than hero), and one shared physical lighting/material world across all layers.
+- Add only effects that solve a concrete optical job (`INNER_SHADOW`, `DROP_SHADOW`, `LAYER_BLUR`, `BACKGROUND_BLUR`, `PROGRESSIVE_BLUR`, `NOISE`, `TEXTURE`).
+
+*Done when*: `<name>.icon.json` faithfully encodes the A1 brief with consistent key-light direction, zero placeholder tokens, and zero unmotivated strokes or shadows.
+
+### A3. Render the `1024×1024` master PNG (and optional `.icon` bundle) & verify
 ```bash
 node scripts/render-icon.mjs path/to/app.icon.json --out path/to/icon-1024.png [--composer path/to/App.icon]
 node scripts/verify-icon.mjs --strict path/to/app.icon.json path/to/icon-1024.png
@@ -37,7 +45,7 @@ node scripts/verify-icon.mjs --strict path/to/app.icon.json path/to/icon-1024.pn
 
 *Done when*: `render-icon.mjs` produces a `1024×1024` RGBA PNG and `verify-icon.mjs --strict` exits `0` with 0 errors/warnings.
 
-### A3. Pass Gate 3 (Contact-Sheet Render & 3-Question Visual Self-Audit)
+### A4. Pass Gate 3 (Contact-Sheet Render & 3-Question Visual Self-Audit)
 Passing `verify-icon.mjs --strict` is necessary but **not sufficient**. Always render the 3-backdrop + 3-scale QA sheet and inspect it visually:
 
 ```bash
@@ -45,15 +53,15 @@ node scripts/qa-sheet.mjs path/to/icon-1024.png --out /tmp/icon-qa.png
 ```
 
 Answer all three questions honestly against [`references/qa-checklist.md`](references/qa-checklist.md) and [`references/effect-discipline.md`](references/effect-discipline.md):
-1. **Blind recognition**: Hide the app name—does it read distinctly in 3 seconds without looking like generic stock clipart?
-2. **Visual restraint**: Zero muddy rainbow gradients, zero plastic outer strokes, zero heavy shadow abuse or unmotivated glass?
-3. **Subtraction**: Would removing any layer, bar, or effect make the icon cleaner?
+1. **Blind recognition**: Hide the app name—does it read distinctly in 3 seconds without looking like generic stock clipart or another app's cloned tile?
+2. **Optical & color unity**: Same lighting/material world across all layers? Coherent temperature/chroma, with zero plastic rims, heavy shadows, or contrast-hijacking details?
+3. **Subtraction**: Would removing any layer or effect make the icon cleaner and stronger?
 
 Fix every failing answer before exporting.
 
 *Done when*: clean Apple squircle edge on Magenta, crisp contrast on both `#FFFFFF` and `#050505`, all 3 visual self-audit questions pass, and the `16px` thumbnail stays unmistakable.
 
-### A4. Export multi-platform bundle
+### A5. Export multi-platform bundle
 Read [`references/export-matrix.md`](references/export-matrix.md) and export the target preset (`web`, `macos`, `tauri`, `ios`, `android`, or `all`):
 
 ```bash
@@ -86,8 +94,8 @@ node scripts/verify-icon.mjs --type ui --strict path/to/icons/
 
 - [`templates/app-icon.template.json`](templates/app-icon.template.json) & [`templates/ui-icon.template.json`](templates/ui-icon.template.json) — Figma-faithful, palette-neutral layer-tree templates.
 - [`references/apple-icon-spec.md`](references/apple-icon-spec.md) — Exact Apple Continuous Squircle geometry (`78px / 324px`), full-bleed standard, and 16px legibility thresholds.
-- [`references/layer-effects-spec.md`](references/layer-effects-spec.md) — 1:1 Figma node property mapping (`fills[]`, `strokes[]`, `INNER_SHADOW`, `DROP_SHADOW`, `LAYER_BLUR`, `BACKGROUND_BLUR`, `NOISE`) and Apple `.icon` bundle output.
-- [`references/effect-discipline.md`](references/effect-discipline.md) — Zero-default-effects principle, safe optical parameter ranges, and anti-cheapness blacklist.
+- [`references/layer-effects-spec.md`](references/layer-effects-spec.md) — 1:1 Figma node property mapping (`fills[]`, `strokes[]`, `INNER_SHADOW`, `DROP_SHADOW`, `LAYER_BLUR`, `BACKGROUND_BLUR`, `PROGRESSIVE_BLUR`, `NOISE`, `TEXTURE`) and Apple `.icon` bundle output.
+- [`references/effect-discipline.md`](references/effect-discipline.md) — 3 Hard Craft Gates (concept abstraction, optical/color unity, visual self-audit), zero-default-effects, and calibrated optical parameter ranges.
 - [`references/ui-icon-spec.md`](references/ui-icon-spec.md) — Library-first boundary, `24×24` keylines, stroke grammar, and `icon-manifest.json`.
 - [`references/export-matrix.md`](references/export-matrix.md) & [`references/qa-checklist.md`](references/qa-checklist.md) — Platform size tables and binary QA gates.
 - [`scripts/render-icon.mjs`](scripts/render-icon.mjs) · [`scripts/qa-sheet.mjs`](scripts/qa-sheet.mjs) · [`scripts/verify-icon.mjs`](scripts/verify-icon.mjs) · [`scripts/export-icons.mjs`](scripts/export-icons.mjs) — Zero-dependency deterministic toolchain.

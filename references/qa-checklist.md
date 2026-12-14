@@ -26,7 +26,9 @@ Generate a 3-backdrop + 3-scale QA sheet and inspect the rendered PNG (passing `
 node scripts/qa-sheet.mjs path/to/icon.png --out /tmp/icon-qa.png
 ```
 
-- [ ] **Blind recognition**: Hide the app name—does the silhouette read distinctly in 3 seconds without looking like generic stock clipart or stacked rounded blocks?
+- [ ] **Blind recognition & originality**: Hide the app name—does the silhouette read distinctly in 3 seconds without looking like generic stock clipart, stacked rounded blocks, or another app's cloned base skin?
+- [ ] **1–2 element discipline & physical interaction**: At most 1–2 core elements with clear primary-vs-detail hierarchy; if 2 elements exist, they physically interact (overlap/refraction, interlock, or cast light) rather than floating separately.
+- [ ] **Optical & color unity**: Consistent lighting/material world across all layers (no flat 2D solid primitive mixed with a shaded 3D hero), harmonized color temperature/chroma (`1` chromatic hue + `1` neutral family), and no secondary detail hijacking luminance contrast from the hero.
 - [ ] **Visual restraint**: Zero muddy high-saturation rainbow gradients, zero chunky plastic borders, zero heavy drop-shadow abuse, and zero unmotivated glass/noise.
 - [ ] **Subtraction**: Removing any remaining layer or effect would weaken the icon (no filler shapes left).
 - [ ] **Apple Squircle & dock parity**: Clean continuous corners (`78px` diagonal on `1024px`) with zero stray pixels on **Magenta (`#FF00FF`)**, crisp separation on both **`#FFFFFF`** and **`#050505`**, and unmistakable silhouette at **`32px` and `16px`**.
